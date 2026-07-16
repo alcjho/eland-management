@@ -10,11 +10,12 @@ import { Injectable } from '@nestjs/common';
 import { Property } from './entities/property.entity';
 import { Lodge } from './entities/lodge.entity';
 import { Parking } from './entities/parking.entity';
-import { Tenant } from './apps/eland-auth/entities/tenant.entity';
 import { Bedroom } from './entities/bedroom.entity';
 import { Possession } from './entities/possession.entity';
 import { Room } from './entities/room.entity';
 import { Amenity } from './entities/amenity.entity';
+import { StorageUnit } from './entities/storage.entity';
+import { Tenant } from '@eland-tenant/entities/tenant.entity';
 
 export enum Action {
   Manage = 'manage', // special CASL keyword for "any action"
@@ -32,7 +33,8 @@ export type AppSubjects =
   | typeof Room 
   | typeof Possession 
   | typeof Amenity 
-  | typeof Tenant;
+  | typeof Tenant
+  | typeof StorageUnit;
 
 // Map your classes here for type safety
 export type Subjects = InferSubjects<AppSubjects> | 'all';
@@ -53,7 +55,7 @@ export class AbilityFactory {
       const rolePermissions = user.role?.permissions || [];
       
       // We define 'all' with a condition: you can only act if the resource ownerId matches your own
-      const ownerConstraint = { ownerId: user.ownerId };
+      const ownerConstraint = { ownerId: String(user.ownerId) };
 
       if (rolePermissions.includes('read')) {
         can(Action.Read, 'all', ownerConstraint);

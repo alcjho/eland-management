@@ -35,7 +35,7 @@ export class LocalStorageService implements IStorageService {
     },
   });
 
-  async saveProtectedFile(file: Express.Multer.File,  ownerId: string, options: UploadOptions): Promise<any> {
+  async saveProtectedFile(file: Express.Multer.File,  ownerId: string, options: UploadOptions, albumId: string): Promise<any> {
     // Validate required parameters
     if (!ownerId || !options.asset || !options.doctype) {
       throw new BadRequestException('Missing required parameters: ownerId, asset, or doctype');
@@ -72,7 +72,8 @@ export class LocalStorageService implements IStorageService {
       options.entityId, 
       options.asset? options.asset + '/' : '', 
       options.assetId? options.assetId + '/' : '', 
-      options.doctype? options.doctype + '/' : ''
+      options.doctype? options.doctype + '/' : '',
+      albumId? albumId + '/' : ''
     );
 
     let finalPath = join(finalDir, fileName);
@@ -83,6 +84,7 @@ export class LocalStorageService implements IStorageService {
       options.asset,
       options.assetId,
       options.doctype,
+      albumId,
       fileName
     ];
     
@@ -94,19 +96,22 @@ export class LocalStorageService implements IStorageService {
       normalizedPath = `${ownerId}/properties/${options.entityId}/${options.doctype}/${fileName}`;
     }
     
-    
     // ensure destination exists
     if (!fs.existsSync(finalDir)) {
       fs.mkdirSync(finalDir, { recursive: true });
     }
 
-    // move file from temp to final location
+    // move or write file to final location
     try {
-      if (file.path && file.path !== finalPath) {
+      if (file.buffer && file.buffer.length > 0) {
+        await fs.promises.writeFile(finalPath, file.buffer);
+      } else if (file.path && file.path !== finalPath) {
         await fs.promises.rename(file.path, finalPath);
+      } else if (!file.path) {
+        throw new BadRequestException('No file data available to save');
       }
     } catch (e) {
-      this.logger.error(`Error moving file to final destination: ${e.message}`);
+      this.logger.error(`Error saving file to final destination: ${e.message}`);
       throw new BadRequestException('Failed to save file');
     }
 

@@ -1,32 +1,32 @@
 import { Module } from '@nestjs/common';
-import { ElandPropertyController } from './eland-property.controller';
-import { ElandPropertyService } from './eland-property.service';
-import { DatabaseModule } from './database.module';
+import { ElandPropertyController } from '@eland-property/eland-property.controller';
+import { ElandPropertyService } from '@eland-property/eland-property.service';
+import { DatabaseModule } from '@eland-library/database.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ElandMailModule } from '@eland/eland-library/eland-mail.module';
-import { getEnvPath } from './utilities';
+import { ElandMailModule } from '@eland-library/eland-mail.module';
+import { getEnvPath } from '@eland-property/utilities';
 import { HttpModule } from '@nestjs/axios';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
-import { ElandLocationModule } from './apps/eland-location/eland-location.module';
-
-// Entities
-import { Property } from './entities/property.entity';
-import { Lodge } from './entities/lodge.entity';
-import { Parking } from './entities/parking.entity';
-import { Amenity } from './entities/amenity.entity';
-import { Possession } from './entities/possession.entity';
-import { Bedroom } from './entities/bedroom.entity';
-import { Room } from './entities/room.entity';
-import { Album } from './entities/album.entity';
+import { ElandLocationModule } from '@eland-location/eland-location.module';
 
 // Services & Strategies
-import { ParkingService } from './services/parking/parking.service';
-import { LodgeService } from './services/lodge/lodge.service';
+import { ParkingService } from'@eland-property/parking/parking.service';
+import { LodgeService } from '@eland-property/lodge/lodge.service';
 import { Logger } from '@nestjs/common';
-import { JwtStrategy } from './strategies/jwt.strategy';
-import { AbilityFactory } from './ability.factory';
+import { JwtStrategy } from '@eland-property/strategies/jwt.strategy';
+import { AbilityFactory } from '@eland-property/ability.factory';
+import { BedroomService } from '@eland-property/bedroom/bedroom.service';
+import { ElandLocationService } from '@eland-location/services';
+import { AmenityService } from '@eland-property/amenity/amenity.service';
+import { StorageModule } from './storage/storage.module';
+import { AlbumModule } from '@eland-album/album.module';
+import { TYPE_ORM_FOR_FEATURES } from './type-orm-entities';
+import { AssetsService } from './assets/assets.service';
+import { LodgeSubscriber } from './lodge/lodge.subscriber';
+import { StorageSubscriber } from './storage/storage.subscriber';
+import { ParkingSubscriber } from './parking/parking.subscriber';
 
 @Module({
   imports: [
@@ -46,26 +46,28 @@ import { AbilityFactory } from './ability.factory';
       envFilePath: [ getEnvPath("eland-property"), getEnvPath() ]
     }),
     TypeOrmModule.forFeature([
-      Property,
-      Lodge,
-      Parking,
-      Amenity,
-      Possession,
-      Bedroom,
-      Room,
-      Album
+      ...TYPE_ORM_FOR_FEATURES
     ]),
-    ElandLocationModule
+    ElandLocationModule,
+    StorageModule,
+    AlbumModule
   ],
   controllers: [ElandPropertyController],
   providers: [
     ElandPropertyService, 
+    ElandLocationService,
     ParkingService,
+    BedroomService,
     LodgeService,
+    AmenityService,
     ConfigService,
     Logger,
     JwtStrategy,
-    AbilityFactory
+    AbilityFactory,
+    AssetsService,
+    LodgeSubscriber,
+    StorageSubscriber,
+    ParkingSubscriber,
   ],
   exports: [ElandLocationModule]
 })

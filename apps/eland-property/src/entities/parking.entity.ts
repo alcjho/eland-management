@@ -1,5 +1,5 @@
 // src/property/entities/parking.entity.ts
-import { Entity, Column, PrimaryColumn, ManyToOne, JoinColumn, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, Column, PrimaryColumn, ManyToOne, JoinColumn, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, Index } from 'typeorm';
 import { Property } from './property.entity';
 import { Lodge } from './lodge.entity';
 import { LeaseLabel } from '../types/leaseLabel.type';
@@ -26,6 +26,11 @@ export enum ChargeFrequencies {
     MONTHLY = 'monthly'
 }
 
+@Index('idx_parking_user_createdat', ['userId', 'createdAt'])
+@Index('idx_parking_owner_createdat', ['ownerId', 'createdAt'])
+@Index('idx_parking_location_cityId', ['locationId'])
+@Index('idx_parking_location_provinceId', ['locationId'])
+@Index('idx_parking_location_countryId', ['locationId'])
 @Entity('parkings')
 export class Parking {
     @PrimaryGeneratedColumn('uuid')
@@ -33,6 +38,12 @@ export class Parking {
 
     @Column()
     userId: string;
+
+    @Column({ type: 'uuid', nullable: false })
+    ownerId: string;
+
+    @Column({ type: 'uuid', nullable: true })
+    propertyId: string;
 
     @ManyToOne(() => Property, { onDelete: 'CASCADE' })
     @JoinColumn({ name: 'propertyId' })
@@ -44,6 +55,21 @@ export class Parking {
 
     @Column({ type: 'uuid', nullable: true })
     locationId: string;
+
+    @Column({ type: 'uuid', nullable: true })
+    coverImageId: string;
+
+    @Column({ type: 'uuid', nullable: true })
+    coverThumbnailId: string;    
+
+    @Column({ type: 'enum', enum: ['unit', 'override', 'main'], nullable: true })
+    addressSetup: String;
+
+    @Column({ type: 'varchar', nullable: true })
+    unitNo: string;
+
+    @Column({ type: 'varchar', nullable: true })
+    overrideZipCode: string;
 
     @ManyToOne(() => Lodge, { nullable: true, onDelete: 'SET NULL' })
     @JoinColumn({ name: 'lodgeId' })

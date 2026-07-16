@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { City } from './city.entity';
 import { Province } from './province.entity';
 import { Country } from './country.entity';
@@ -9,6 +9,9 @@ export enum PropertyType {
   INDUSTRIAL = 'industrial',
 }
 
+@Index('idx_locations_city_id', ['city'])
+@Index('idx_locations_province_id', ['province'])
+@Index('idx_locations_country_id', ['country'])
 @Entity('locations')
 export class Location {
   @PrimaryGeneratedColumn('uuid')

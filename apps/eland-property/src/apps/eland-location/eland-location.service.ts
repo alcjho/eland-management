@@ -25,7 +25,7 @@ export class ElandLocationService {
   /**
    * Create a new location with deduplication for all property types
    */
-  async createLocation(data: LocationDto, lang?: string) {
+  async createLocation(data: any, lang?: string) {
     const nameField = lang ? lang : 'en';
     const formattedPostalCode = data.zipcode?.replace(/\s+/g, '');
     const dataWithFormattedZip = { ...data, zipcode: formattedPostalCode };
@@ -61,10 +61,10 @@ export class ElandLocationService {
 
     // Create new location
     const newLocation = this.locationRepository.create({
-      propertyType: data.property_type as PropertyType,
-      streetNo: data.street_no,
-      streetName: data.street_name,
-      buildingName: data.building_name,
+      propertyType: data.propertyType as PropertyType,
+      streetNo: data.streetNo,
+      streetName: data.streetName,
+      buildingName: data.buildingName,
       pobox: data.pobox,
       aptNo: data.apt_no,
       suiteNo: data.suite_no,
@@ -233,9 +233,6 @@ export class ElandLocationService {
     // Ensure city exists
     const cityQuery = this.cityRepository.createQueryBuilder('city')
       .where(`city.name ->> '${nameField}' = :cityName`, { cityName: data.city });
-
-    console.log('City lookup query:', cityQuery.getSql());
-    console.log('City lookup params:', { cityName: data.city });
 
     const city = await cityQuery.getOne();
     if (!city) {

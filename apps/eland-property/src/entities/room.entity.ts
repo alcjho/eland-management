@@ -1,13 +1,24 @@
 // src/property/entities/room.entity.ts
-import { Entity, Column, PrimaryColumn, ManyToOne, JoinColumn, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, Column, PrimaryColumn, ManyToOne, JoinColumn, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, Index } from 'typeorm';
 import { Lodge } from './lodge.entity';
 import { LeaseLabel } from '../types/leaseLabel.type';
 
+@Index('idx_room_user_createdat', ['userId', 'createdAt'])
+@Index('idx_room_owner_createdat', ['ownerId', 'createdAt'])
 @Entity('rooms')
 export class Room {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Column({ type: 'uuid', nullable: false })
+  userId: string;
+
+  @Column({ type: 'uuid', nullable: false })
+  ownerId: string;
+
+  @Column({ type: 'uuid', nullable: true })
+  coverImageId: string;
+  
   @ManyToOne(() => Lodge, (lodge) => lodge.rooms, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'lodge_id' })
   lodge: Lodge;

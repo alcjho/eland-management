@@ -10,14 +10,16 @@ const logger = new Logger('ElandFilesService');
 
 function ensureDirectoryExists(path: string, logger: Logger){
   const resolvedPath = resolve(path);
+
   if(!resolvedPath){
     logger.error('File root paths is undefined. Check .env configuration');
   }
+  
   if(!existsSync(resolvedPath)){
     try{
       mkdirSync(resolvedPath, { recursive: true });
     }catch (e){
-      logger.error(`Failed to create directory ${resolvedPath}: ${e.message}`)
+      logger.error(`Failed to create directory ${resolvedPath}: ${e}`)
     }
   }else{
     logger.warn(`File root paths ${resolvedPath} already exists. Skipping creation`)

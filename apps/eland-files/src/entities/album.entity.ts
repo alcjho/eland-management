@@ -16,37 +16,21 @@ export class Album {
   @Column()
   userId: string;
 
-  // Generic link to Monolith assets (Lodge ID, Parking ID, etc)
-  @Column({ nullable: false })
+  @Column() // e.g., Lodge ID or Property ID
   resourceId: string;
 
-  // Type of asset (e.g., 'lodge', 'parking', 'unit')
-  @Column({ nullable: false })
+  @Column() // e.g., 'lodge' or 'property'
   resourceType: string;
 
   @Column()
   album_name: string;
 
-  @Column({
-    type: 'enum',
-    enum: AlbumCategory,
-    default: AlbumCategory.OTHER
-  })
+  @Column({ type: 'enum', enum: AlbumCategory, default: AlbumCategory.OTHER })
   album_category: AlbumCategory;
 
-  @Column({ nullable: true })
-  description: string;
-
-  @Column({ default: true })
-  active: boolean;
+  @OneToMany(() => ProtectedDocument, (doc) => doc.album, { cascade: true })
+  documents: ProtectedDocument[];
 
   @CreateDateColumn()
   createdAt: Date;
-
-  @UpdateDateColumn()
-  updatedAt: Date;
-
-  // Explicit relationship: An album contains many documents (pictures)
-  @OneToMany(() => ProtectedDocument, (doc) => doc.album, { cascade: true })
-  documents: ProtectedDocument[];
 }

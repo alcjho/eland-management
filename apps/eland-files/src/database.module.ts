@@ -4,6 +4,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { getEnvPath } from './utilities';
 import { Album } from './entities/album.entity';
 import { ProtectedDocument } from './entities/protected-document.entity';
+import { DocumentCategory } from './entities/document-category.entity';
 
 
 @Module({
@@ -21,7 +22,7 @@ import { ProtectedDocument } from './entities/protected-document.entity';
           username: configService.get<string>('DB_USERNAME'),
           password: configService.get<string>('DB_PASSWORD'),
           database: configService.get<string>('DB_NAME'),
-          entities: [ Album, ProtectedDocument ],
+          entities: [ Album, ProtectedDocument, DocumentCategory ],
           synchronize: configService.get<boolean>('DB_SYNCHRONIZE') ?? false,
           logging: configService.get<boolean>('DB_LOGGING') ?? false,
         };

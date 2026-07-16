@@ -10,6 +10,7 @@ export class LocationDto {
   property_type: string
 
   @IsString()
+  @IsOptional()
   building_name: string
 
   @IsString()

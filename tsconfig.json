@@ -18,11 +18,53 @@
     "forceConsistentCasingInFileNames": false,
     "noFallthroughCasesInSwitch": false,
     "paths": {
-      "@eland/eland-library": [
+      "@eland-library": [
         "libs/eland-library/src"
       ],
-      "@eland/eland-library/*": [
+      "@eland-library/*": [
         "libs/eland-library/src/*"
+      ],
+      "@eland-property": [
+        "apps/eland-property/src"
+      ],
+      "@eland-property/*": [
+        "apps/eland-property/src/*"
+      ],
+      "@eland-location": [
+        "apps/eland-property/src/apps/eland-location"
+      ],
+      "@eland-location/*": [
+        "apps/eland-property/src/apps/eland-location/*"
+      ],
+      "@eland-lease": [
+        "apps/eland-property/src/apps/eland-lease"
+      ],
+      "@eland-lease/*": [
+        "apps/eland-property/src/apps/eland-lease/*"
+      ],
+      "@eland-billing": [
+        "apps/eland-property/src/apps/eland-billing"
+      ],
+      "@eland-billing/*": [
+        "apps/eland-property/src/apps/eland-billing/*"
+      ],
+      "@eland-tenant": [
+        "apps/eland-property/src/apps/eland-tenant"
+      ],
+      "@eland-tenant/*": [
+        "apps/eland-property/src/apps/eland-tenant/*"
+      ],
+      "@eland-album": [
+        "apps/eland-property/src/apps/album"
+      ],
+      "@eland-album/*": [
+        "apps/eland-property/src/apps/album/*"
+      ],
+      "@eland-lodge": [
+        "apps/eland-property/src/lodge"
+      ],
+      "@eland-lodge/*": [
+        "apps/eland-property/src/lodge/*"
       ],
       "@eland-location/services": [
         "apps/eland-property/src/apps/eland-location"

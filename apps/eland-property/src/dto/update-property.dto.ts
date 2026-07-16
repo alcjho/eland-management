@@ -1,4 +1,4 @@
-import { IsString, IsEmail, IsNotEmpty, MinLength, IsOptional, ValidateNested, IsObject } from 'class-validator';
+import { IsString, IsEmail, IsNotEmpty, MinLength, IsOptional, ValidateNested, IsObject, IsUUID } from 'class-validator';
 import { Type } from 'class-transformer';
 import { LocationDto } from '../apps/eland-location/dto/location.dto';
 
@@ -28,6 +28,14 @@ export class UpdatePropertyDto {
   @IsString()
   @IsOptional()
   status?: string;
+
+  @IsUUID()
+  @IsOptional()
+  coverImageId?: string;
+
+  @IsUUID()
+  @IsOptional()
+  coverThumbnailId?: string;
 
   @IsString()
   @IsOptional()

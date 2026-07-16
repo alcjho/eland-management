@@ -1,5 +1,5 @@
 import { IsString, IsNotEmpty, IsOptional, IsNumber, IsEnum } from 'class-validator';
-import { LeaseType } from '../entities/lodge.entity';
+import { LeaseType } from '../types/lease-type.type';
 
 export class LodgeDto {
   @IsString()
@@ -29,6 +29,14 @@ export class LodgeDto {
   @IsString()
   @IsOptional()
   description?: string;
+
+  @IsString()
+  @IsOptional()
+  coverImageId?: string;
+
+  @IsString()
+  @IsOptional()
+  coverThumbnailId?: string;
 
   @IsEnum(LeaseType)
   @IsNotEmpty()

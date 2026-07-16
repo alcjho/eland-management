@@ -16,6 +16,7 @@ import { ProtectedDocument } from './entities/protected-document.entity';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { DocumentCategory } from './entities/document-category.entity';
 
 // 1. Define the custom provider factory
 const storageServiceProvider = {
@@ -50,7 +51,8 @@ const storageServiceProvider = {
     }),
     TypeOrmModule.forFeature([
       Album, 
-      ProtectedDocument
+      ProtectedDocument,
+      DocumentCategory
     ])
   ],
   

@@ -4,7 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ElandAuthController } from './eland-auth.controller';
 import { ElandAuthService } from './eland-auth.service';
 import { User } from './entities/user.entity';
-import { ElandMailModule } from '@eland/eland-library/eland-mail.module';
+import { ElandMailModule } from '@eland-library/eland-mail.module';
 import { Role } from './entities/role.entity';
 import { DatabaseModule } from './database.module';
 import { SeederService } from './seeds/seeder.service';
@@ -32,13 +32,13 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       imports: [ConfigModule],
+      inject: [ConfigService],
       useFactory: async (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_SECRET'),
         signOptions: { 
-          expiresIn: configService.get<string>('JWT_EXPIRATION', '1h') 
+          expiresIn: configService.get<string>('JWT_EXPIRATION', '1h') as any
         },
       }),
-      inject: [ConfigService],
     }),
     ElandMailModule,
   ],

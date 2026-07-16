@@ -12,8 +12,9 @@ export interface IStorageService {
   // Added/Updated to match your requested call signature
   saveProtectedFile(
     file: Express.Multer.File, 
-    ownerId: string, 
+    ownerId: string,
     options: UploadOptions,
+    albumId?: string
   ): Promise<any>;
 
   deleteFile(path: string): Promise<boolean>;

@@ -1,24 +1,32 @@
 // lodge.entity.ts
-import { Entity, Column, PrimaryColumn, ManyToOne, JoinColumn, OneToMany, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, Column, PrimaryColumn, ManyToOne, JoinColumn, OneToMany, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, Index, In } from 'typeorm';
 import { Property } from './property.entity';
 import { Room } from './room.entity';
 import { Bedroom } from './bedroom.entity';
-import { Album } from './album.entity';
+import { Album } from '@eland-album/entities/album.entity';
 import { CurrencyType } from '../types/currency.type';
 import { LeaseLabel } from '../types/leaseLabel.type';
 import { Location } from '../apps/eland-location/entities/location.entity';
 import { Parking } from './parking.entity';
+import { LeaseType } from '../types/lease-type.type';
+import { ResourceAlbum } from '@eland-property/apps/album/entities/resource-album.entity';
 
-export enum LeaseType {
-  MONTHLY = 'monthly',
-  YEARLY = 'yearly',
-  SHORT = 'short'
-}
 
+@Index('idx_lodge_user_createdat', ['userId', 'createdAt'])
+@Index('idx_lodge_owner_createdat', ['ownerId', 'createdAt'])
+@Index('idx_lodge_location_cityId', ['locationId'])
+@Index('idx_lodge_location_provinceId', ['locationId'])
+@Index('idx_lodge_location_countryId', ['locationId'])
 @Entity('lodges')
 export class Lodge {
     @PrimaryGeneratedColumn('uuid')
     id: string;
+
+    @Column({ type: 'uuid', nullable: false })
+    userId: string;
+
+    @Column({ type: 'uuid', nullable: false })
+    ownerId: string;
 
     @ManyToOne(() => Property, (property) => property.lodges, { onDelete: 'CASCADE' })
     @JoinColumn({ name: 'propertyId' })
@@ -34,6 +42,27 @@ export class Lodge {
     @Column({ type: 'uuid', nullable: true })
     locationId: string;
 
+    @Column({ type: 'enum', enum: ['unit', 'override', 'main'], nullable: true })
+    addressSetup: String;
+
+    @Column({ type: 'varchar', nullable: true })
+    unitNo: string;
+
+    @Column({ type: 'varchar', nullable: true })
+    overrideZipCode: string;
+
+    @Column({ type: 'uuid', nullable: true })
+    coverImageId: string;
+
+    @Column({ type: 'uuid', nullable: true })
+    coverThumbnailId: string;
+
+   // --- REFACTORED RELATION MATRIX START ---
+    // Instead of directly loading albums, we load the junction entities
+    @OneToMany(() => ResourceAlbum, (resourceAlbum) => resourceAlbum.resourceId)
+    resourceAlbums: ResourceAlbum[];
+    // --- REFACTORED RELATION MATRIX END ---
+
     @OneToMany(() => Bedroom, (bedroom) => bedroom.lodge)
     bedrooms: Bedroom[];
 
@@ -42,12 +71,6 @@ export class Lodge {
 
     @OneToMany(() => Parking, (parking) => parking.lodge)
     parkings: Parking[];
-
-    @OneToMany(() => Album, (album) => album.lodge)
-    albums: Album[];
-
-    @Column()
-    name: string; // e.g., "Flat A Unit 1"
 
     @Column()
     size: string;
@@ -60,6 +83,9 @@ export class Lodge {
 
     @Column({ name: 'currency', type: 'enum', enum: CurrencyType, default: CurrencyType.CAD })
     currency: string;
+
+    @Column({ type: 'text', nullable: true })
+    description: string;
 
     @Column({ type: 'decimal', precision: 12, scale: 2 })
     price: number;

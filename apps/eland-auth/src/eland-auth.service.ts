@@ -7,7 +7,7 @@ import * as crypto from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import { LoginDto } from './dto/Login.dto';
 import { JwtService } from '@nestjs/jwt';
-import { ElandMailService } from '@eland/eland-library/eland-mail.service';
+import { ElandMailService } from '@eland-library/eland-mail.service';
 import { RpcException } from '@nestjs/microservices';
 import { Owner } from './entities/owner.entity';
 import { Manager } from './entities/manager.entity';
@@ -171,7 +171,6 @@ export class ElandAuthService {
       relations: ['role']
     });
 
-    console.log('Login attempt for email:', email, 'User found:', !!user);
     if (!user) {
       throw new RpcException('Invalid credentials');
     }

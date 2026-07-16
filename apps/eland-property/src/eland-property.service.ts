@@ -1,16 +1,11 @@
 import { Injectable, Logger, BadRequestException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
 
 // Entities (Reflecting your SQL Migration)
 import { Property } from './entities/property.entity';
-import { Lodge } from './entities/lodge.entity';
-import { Parking } from './entities/parking.entity';
-import { Amenity } from './entities/amenity.entity';
-import { Possession } from './entities/possession.entity';
-import { Bedroom } from './entities/bedroom.entity';
-import { Room } from './entities/room.entity';
 
 // DTOs
 import { PropertyDto } from './dto/property.dto';
@@ -23,12 +18,8 @@ export class ElandPropertyService {
 
   constructor(
     @InjectRepository(Property) private propertyRepo: Repository<Property>,
-    @InjectRepository(Lodge) private lodgeRepo: Repository<Lodge>,
-    @InjectRepository(Parking) private parkingRepo: Repository<Parking>,
-    @InjectRepository(Amenity) private amenityRepo: Repository<Amenity>,
-    @InjectRepository(Possession) private possessionRepo: Repository<Possession>,
-    @InjectRepository(Bedroom) private bedroomRepo: Repository<Bedroom>,
-    @InjectRepository(Room) private roomRepo: Repository<Room>,
+    private dataSource: DataSource, // Inject DataSource for raw queries
+    
     private readonly locationService: ElandLocationService, // Inject location service
   ) {}
 
@@ -38,7 +29,6 @@ export class ElandPropertyService {
   async addNewProperty(propertyData: PropertyDto) {
     // destructure early so we can ignore invalid ids
     const { id, location, locationId, ...rest } = propertyData as any;
-    
     // add location if provided
     if(location && !locationId) {
       location.id = uuidv4(); // Ensure location has an ID
@@ -89,7 +79,6 @@ export class ElandPropertyService {
         updatedLocationId = existingProperty?.locationId;
       }
 
-      console.log('Updating location for property ID:', id, 'Location Data:', location, 'Existing Location ID:', updatedLocationId);  
       if (updatedLocationId) {
         await this.locationService.updateLocation(updatedLocationId, location);
       } else {
@@ -148,7 +137,7 @@ export class ElandPropertyService {
   async listMyProperties(userId: string) {
     const properties = await this.propertyRepo.find({
       where: { userId },
-      relations: ['lodges', 'location'] // Replaces Mongoose manual .map()
+      relations: ['location']
     });
       
     return { status: 200, data: properties };
@@ -161,12 +150,10 @@ export class ElandPropertyService {
     const propertyQuery = this.propertyRepo
       .createQueryBuilder('property')
       .leftJoinAndSelect('property.location', 'location')
-      .leftJoinAndSelect('property.lodges', 'lodges')
-      .leftJoinAndSelect('property.amenities', 'amenities')
-      .leftJoinAndSelect('property.possessions', 'possessions')
-      .leftJoinAndSelect('property.parkings', 'parkings')
+      .leftJoinAndSelect('location.city', 'city')
+      .leftJoinAndSelect('location.province', 'province')
+      .leftJoinAndSelect('location.country', 'country')
       .where('property.id = :id', { id })
-      .orderBy('parkings.createdAt', 'DESC');
 
     const property = await propertyQuery.getOne();
 

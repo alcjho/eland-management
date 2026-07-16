@@ -30,9 +30,13 @@ export class PropertyDto {
   @IsNotEmpty()
   status: string;
 
-  @IsString()
+  @IsUUID()
   @IsOptional()
   coverImageId?: string;
+
+  @IsUUID()
+  @IsOptional()
+  coverThumbnailId?: string;
 
   @IsString()
   @IsOptional()
