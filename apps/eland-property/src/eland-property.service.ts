@@ -35,11 +35,13 @@ export class ElandPropertyService {
       const result = await this.locationService.createLocation(location);
       if(result?.id) {
         rest.locationId = result.id;
-      }else{
+      }else if(locationId) {
+        rest.locationId = locationId;
+      } else {
         throw new BadRequestException('Failed to create location for this property');
       }
     }
-
+    console.log('Adding new property with data:', rest);
     if(!rest.locationId) {
       throw new BadRequestException('Location ID is required to create a property');
     }

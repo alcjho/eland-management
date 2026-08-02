@@ -4,11 +4,11 @@ import { ProtectedDocument } from '@eland-album/entities/protected-document.enti
 import { LeaseLabel } from '@eland-property/types/leaseLabel.type';
 
 @Entity('resource_albums')
-@Index(['ownerId', 'resourceId'])
-@Index(['ownerId', 'albumId', 'resourceId'])
-@Index(['ownerId', 'resourceId', 'resourceType'])
-@Index(['ownerId', 'albumId'])
-@Index(['albumId', 'resourceId', 'ownerId'], { unique: true })
+@Index('IDX_resource_albums_owner_resource', ['ownerId', 'resourceId'])
+@Index('IDX_resource_albums_owner_album_resource', ['ownerId', 'albumId', 'resourceId'])
+@Index('IDX_resource_albums_owner_resource_type', ['ownerId', 'resourceId', 'resourceType'])
+@Index('IDX_resource_albums_owner_album', ['ownerId', 'albumId'])
+@Index('UQ_resource_albums_album_resource_owner', ['albumId', 'resourceId', 'ownerId'], { unique: true })
 export class ResourceAlbum {
     @PrimaryGeneratedColumn('uuid')
     id: string;

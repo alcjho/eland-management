@@ -22,14 +22,6 @@ async function bootstrap() {
     }
   });
 
-  app.enableCors({
-    origin: [
-        `http://localhost:4200`
-    ],
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-user-id', 'x-user-roles'],
-    credentials: true,
-  });
 
   // Start both HTTP and microservice listeners
   await app.startAllMicroservices();

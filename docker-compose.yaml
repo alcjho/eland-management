@@ -1,68 +1,174 @@
 services:
-  rabbitmq_host:
-    image: rabbitmq:3-management
+  # Reverse Proxy Entrypoint
+  nginx:
+    image: nginx:alpine
+    container_name: eland-gateway
+    restart: unless-stopped
     ports:
-      - "5672:5672"  # ✅ AMQP (message broker)
-      - "15672:15672"  # ✅ Management UI
-    environment:
-      RABBITMQ_DEFAULT_USER: eland
-      RABBITMQ_DEFAULT_PASS: Passwords01
-    command: ["rabbitmq-server"]
+      - "8080:80"
+      # - "443:443" # Uncomment when adding SSL certificates
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      auth:
+        condition: service_healthy
+      property:
+        condition: service_healthy
+      files:
+        condition: service_healthy
     networks:
-      - eland-network
-
-  mongo_host:
-    image: mongo:latest
-    container_name: eland-mongodb
-    ports:
-      - "27017:27017"  # ✅ Expose MongoDB port
+      - eland-net
+  postgres:
+    image: postgres:16-alpine
+    container_name: eland-postgres
+    restart: unless-stopped
     environment:
-      MONGO_INITDB_ROOT_USERNAME: root
-      MONGO_INITDB_ROOT_PASSWORD: Passwords01  # 🔐 Change this for security
-    command: ["mongod", "--bind_ip_all"]
-  gateway:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    env_file:
-      - ./.env
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Pass_ym03ht
+      POSTGRES_DB: elanddb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d elanddb"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
     ports:
-      - "3000:3000"
-    command: ["npm", "run", "start:gateway"]  # ✅ Ensures correct startup
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    networks:
+      - eland-net
 
   auth:
     build:
       context: .
       dockerfile: Dockerfile
+    container_name: eland-auth
     env_file:
-      - ./.env
-      - ./apps/eland/.env.dev
-    ports:
-      - "5001:5001"
-    depends_on:
-      - gateway
+      - ./apps/eland-auth/.env.dev
     environment:
-      MONGODB_URI: mongodb://mongohost:27017/eland_user
-    command: ["npm", "run", "start:auth"]  # ✅ Ensures correct startup
+      PORT: 3001
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: Pass_ym03ht
+      DB_NAME: authdb
+      JWT_SECRET: dev-jwt-secret-change-me
+      JWT_EXPIRATION: 1h
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "1000"
+      WATCHPACK_POLLING: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - /app/node_modules
+    stdin_open: true
+    tty: true
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"const net = require('net'); const s = net.createConnection({host:'127.0.0.1', port:3001}, () => { s.end(); process.exit(0); }); s.on('error', () => process.exit(1));\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    ports:
+      - "3001:3001"
+      - "5001:5001"
+    command: ["npm", "run", "start:auth"]
+    networks:
+      - eland-net
 
-  billing:
+  property:
     build:
       context: .
       dockerfile: Dockerfile
+    container_name: eland-property
     env_file:
-      - ./apps/eland-billing/.env.dev
-    ports:
-      - "5005:5005"
-    depends_on:
-      - rabbitmq_host
-      - gateway
+      - ./apps/eland-property/.env.dev
     environment:
-      MONGODB_URI: mongodb://mongohost:27017/eland_user
-    command: ["npm", "run", "start:billing"]  # ✅ Ensures correct startup
+      PORT: 3003
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: Pass_ym03ht
+      DB_NAME: elanddb
+      JWT_SECRET: dev-jwt-secret-change-me
+      JWT_EXPIRATION: 1h
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "1000"
+      WATCHPACK_POLLING: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - /app/node_modules
+    stdin_open: true
+    tty: true
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"const net = require('net'); const s = net.createConnection({host:'127.0.0.1', port:3003}, () => { s.end(); process.exit(0); }); s.on('error', () => process.exit(1));\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    ports:
+      - "3003:3003"
+      - "5003:5003"
+    command: ["npm", "run", "start:property"]
+    networks:
+      - eland-net
+
+  files:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: eland-files
+    env_file:
+      - ./apps/eland-files/.env.dev
+    environment:
+      HTTP_PORT: 3002
+      FILES_SERVICE_PUBLIC_URL: http://localhost:3002
+      FILES_SERVICE_PROTECTED_URL: http://localhost:3002/public
+      PROTECTED_DOCUMENT_ROOT: /app/uploads/protected
+      PUBLIC_ASSETS_ROOT: /app/uploads/public
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: Pass_ym03ht
+      DB_NAME: mediadb
+      STORAGE_MODE: local
+      DEFAULT_STORAGE_OWNER_NAME: everyone
+      JWT_SECRET: dev-jwt-secret-change-me
+      JWT_EXPIRATION: 1h
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "1000"
+      WATCHPACK_POLLING: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /mnt/c/Users/Jhonny/eland-files:/app/uploads
+    stdin_open: true
+    tty: true
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"const net = require('net'); const s = net.createConnection({host:'127.0.0.1', port:3002}, () => { s.end(); process.exit(0); }); s.on('error', () => process.exit(1));\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    ports:
+      - "3002:3002"
+    command: ["npm", "run", "start:files"]
+    networks:
+      - eland-net
 
 volumes:
-  mongo-data:
+  postgres-data:
 
 networks:
-  eland-network:
+  eland-net:
     driver: bridge

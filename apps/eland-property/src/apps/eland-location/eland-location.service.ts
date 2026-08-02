@@ -1,4 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  InternalServerErrorException,
+  BadRequestException,
+} from '@nestjs/common';
+import { QueryFailedError } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Raw, Repository } from 'typeorm';
 import { City } from './entities/city.entity';
@@ -8,6 +15,7 @@ import { Location, PropertyType } from './entities/location.entity';
 import { LocationDto } from './dto/location.dto';
 import { CityDto } from './dto/city.dto';
 import { RpcException } from '@nestjs/microservices';
+
 
 @Injectable()
 export class ElandLocationService {
@@ -27,10 +35,15 @@ export class ElandLocationService {
    */
   async createLocation(data: any, lang?: string) {
     const nameField = lang ? lang : 'en';
-    const formattedPostalCode = data.zipcode?.replace(/\s+/g, '');
+
+    if (!data.zipcode) {
+      throw new BadRequestException('Zipcode is required.');
+    }
+
+    const formattedPostalCode = data.zipcode.replace(/\s+/g, '').toUpperCase();
     const dataWithFormattedZip = { ...data, zipcode: formattedPostalCode };
 
-    // 1. Deduplication Logic: Check if location exists based on property type
+    // 1. Deduplication Logic: Pre-check application level
     const existingCommerce = await this.getCommerceLocation(dataWithFormattedZip);
     if (existingCommerce) return existingCommerce;
 
@@ -40,43 +53,68 @@ export class ElandLocationService {
     const existingResidential = await this.getResidentialLocation(dataWithFormattedZip);
     if (existingResidential) return existingResidential;
 
-    // 2. If no existing location, proceed with creation logic
+    // 2. Fetch Relations
     const city = await this.cityRepository.findOne({
       where: {
-        name: Raw((alias) => `${alias} ->> '${nameField}' = :cityName`, {
+        name: Raw((alias) => `LOWER(${alias} ->> '${nameField}') = LOWER(:cityName)`, {
           cityName: data.city,
         }),
       },
     });
+    if (!city) {
+      throw new NotFoundException(`City '${data.city}' not found.`);
+    }
 
     const province = await this.provinceRepository.findOne({
       where: { code: data.province },
     });
-    if (!province) throw new Error(`Province '${data.province}' not found.`);
+    if (!province) {
+      throw new NotFoundException(`Province '${data.province}' not found.`);
+    }
 
     const country = await this.countryRepository.findOne({
       where: { code: data.country },
     });
-    if (!country) throw new Error(`Country '${data.country}' not found.`);
+    if (!country) {
+      throw new NotFoundException(`Country '${data.country}' not found.`);
+    }
 
-    // Create new location
+    // 3. Instantiate Entity (Handles both camelCase and snake_case payload properties)
     const newLocation = this.locationRepository.create({
       propertyType: data.propertyType as PropertyType,
       streetNo: data.streetNo,
       streetName: data.streetName,
-      buildingName: data.buildingName,
-      pobox: data.pobox,
-      aptNo: data.apt_no,
-      suiteNo: data.suite_no,
-      lotNo: data.lot_no,
-      unitNo: data.unit_no,
+      buildingName: data.buildingName || null,
+      pobox: data.pobox || null,
+      aptNo: data.aptNo || data.apt_no || null,
+      suiteNo: data.suiteNo || data.suite_no || null,
+      lotNo: data.lotNo || data.lot_no || null,
+      unitNo: data.unitNo || data.unit_no || null,
       zipcode: formattedPostalCode,
       city,
       province,
       country,
     });
 
-    return this.locationRepository.save(newLocation);
+    // 4. Save to Database with Constraint Exception Handling
+    try {
+      return await this.locationRepository.save(newLocation);
+    } catch (error) {
+      // Catch PostgreSQL Unique Constraint Violations (Code 23505)
+      if (
+        error instanceof QueryFailedError &&
+        (error as any).code === '23505'
+      ) {
+        throw new ConflictException(
+          'A location record with this physical address already exists.',
+        );
+      }
+
+      // Re-throw unexpected errors as a 500 HTTP Exception
+      throw new InternalServerErrorException(
+        'An error occurred while saving the location.',
+      );
+    }
   }
 
   async getLocation(locationId: string) {

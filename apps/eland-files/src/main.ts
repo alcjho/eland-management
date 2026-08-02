@@ -39,14 +39,6 @@ async function bootstrap() {
     defaultVersion: '1',
   });
 
-  app.enableCors({
-    origin: [
-        `http://localhost:4200`
-    ],
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-user-id', 'x-user-roles'],
-    credentials: true,
-  });
     
   app.use(express.json({ limit: '50mb' }));
   app.use(express.urlencoded({ extended: true, limit: '50mb' }));

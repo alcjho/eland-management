@@ -36,7 +36,7 @@ import { ParkingSubscriber } from './parking/parking.subscriber';
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       useFactory: (configService: ConfigService) => ({
-        secret: configService.get('JWT_SECRET') || 'your-secret-key',
+        secret: configService.get<string>('JWT_SECRET') || 'dev-jwt-secret-change-me',
         signOptions: { expiresIn: '45m' }
       }),
       inject: [ConfigService]
@@ -48,6 +48,22 @@ import { ParkingSubscriber } from './parking/parking.subscriber';
     TypeOrmModule.forFeature([
       ...TYPE_ORM_FOR_FEATURES
     ]),
+    TypeOrmModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: async (configService: ConfigService) => ({
+        type: 'postgres' as const,
+        host: configService.get<string>('DB_HOST') || 'postgres',
+        port: configService.get<number>('DB_PORT') || 5432,
+        username: configService.get<string>('DB_USERNAME') || 'postgres',
+        password: configService.get<string>('DB_PASSWORD') || 'Pass_ym03ht',
+        database: configService.get<string>('DB_NAME') || 'elanddb',
+        entities: [__dirname + '/**/*.entity{.ts,.js}'],
+        migrations: [__dirname + '/migrations/*{.ts,.js}'],
+        migrationsRun: true,
+        synchronize: false,
+      }),
+      inject: [ConfigService],
+    }),
     ElandLocationModule,
     StorageModule,
     AlbumModule

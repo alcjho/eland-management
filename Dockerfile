@@ -1,18 +1,14 @@
-# Use Node.js as the base image
-FROM node:22-slim
+FROM node:22-alpine
 
-# Set the working directory inside the container
 WORKDIR /app
 
-# Copy the monorepo package files and install dependencies
 COPY package*.json ./
 RUN npm install
 
-# Copy the monorepo code (including all microservices)
 COPY . .
 
-# Expose default NestJS ports (customizable per service)
-EXPOSE 3000 5001 5002 5003 5004 5005
+ENV NODE_ENV=development
 
-# Start the application (you can override this in each service)
-CMD ["nest", "start", "start"]
+EXPOSE 3001 3002 3003 5001 5003
+
+CMD ["npm", "run", "start"]

@@ -34,7 +34,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: async (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET'),
+        secret: configService.get<string>('JWT_SECRET') || 'dev-jwt-secret-change-me',
         signOptions: { 
           expiresIn: configService.get<string>('JWT_EXPIRATION', '1h') as any
         },

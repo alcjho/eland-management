@@ -39,7 +39,7 @@ const storageServiceProvider = {
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       useFactory: (configService: ConfigService) => ({
-        secret: configService.get('JWT_SECRET') || 'your-secret-key',
+        secret: configService.get<string>('JWT_SECRET') || 'dev-jwt-secret-change-me',
         signOptions: { expiresIn: '45m' } // Adjust as needed
       }),
       inject: [ConfigService]

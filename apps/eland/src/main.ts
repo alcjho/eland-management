@@ -41,15 +41,6 @@ async function bootstrap() {
         ],
     });
 
-    app.enableCors({
-        origin: [
-            `http://localhost:${port}`, 
-            `http://localhost:4200`
-        ],
-        methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Authorization', 'x-user-id', 'x-user-roles'],
-        credentials: true,
-    });
 
     app.listen(port).then (() => {
       new Logger("APIGateway").log(`API Gateway microservice is listening on port ${port}`)
