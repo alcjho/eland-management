@@ -100,11 +100,7 @@ export class AlbumService {
 
     // If a resource context filter is specified, enforce it (normalize when a string)
     if (resourceType) {
-      if (typeof resourceType === 'string') {
-        whereConditions.resourceType = resourceType.toLowerCase();
-      } else {
         whereConditions.resourceType = resourceType;
-      }
     }
 
     // Optional: Enforce that only 'enabled' master templates can be discovered
@@ -520,7 +516,6 @@ export class AlbumService {
   }
 
   async findAlbumMedia(user: any, resourceId: string, albumId: string){
-    console.log("albumId", albumId);
     let resourceAlbum = {};
     const { ownerId } = user;
     try{
@@ -535,6 +530,24 @@ export class AlbumService {
     return {
       code: 200,
       data: resourceAlbum || {}
+    }
+  }
+
+  async findAlbumByResourceType(resourceType: LeaseLabel) {
+    if(!resourceType){
+      throw new BadRequestException('Missing required resource type to search for album');
+    }
+
+    const albums = await this.albumRepo.find({
+      where: { 
+        resourceType: resourceType,
+        enabled: true
+      }
+    });
+    
+    return {
+      code: 200,
+      data: albums
     }
   }
 }

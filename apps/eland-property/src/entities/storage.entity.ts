@@ -2,6 +2,7 @@ import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn, CreateDa
 import { Property } from './property.entity';
 import { Location } from '../apps/eland-location/entities/location.entity';
 import { LeaseLabel } from '@eland-property/types/leaseLabel.type';
+import { LeaseType } from '@eland-property/types/lease-type.type';
 
 @Index('idx_storage_unit_user_createdat', ['userId', 'createdAt'])
 @Index('idx_storage_unit_owner_createdat', ['ownerId', 'createdAt'])
@@ -36,6 +37,9 @@ export class StorageUnit {
   @Column({ type: 'uuid', nullable: true })
   coverImageId: string;
 
+  @Column({ type: 'uuid', nullable: true })
+  coverThumbnailId: string;
+
   @Column({ type: 'enum', enum: ['unit', 'override', 'main'], nullable: true })
   addressSetup: String;
 
@@ -51,8 +55,14 @@ export class StorageUnit {
   @Column({ type: 'enum', enum: LeaseLabel, default: LeaseLabel.STORAGE })
   leaseLabel: string;
 
-  @Column()
+  @Column({ nullable: false })
   unitNumber: string;
+
+  @Column({ type: 'decimal', precision: 12, scale: 2 })
+  price: number;
+
+  @Column({ type: 'enum', enum: LeaseType })
+  leaseType: LeaseType;
 
   // --- Dimensions & Loading ---
   @Column({ type: 'float', comment: 'Width in meters/feet' })
@@ -76,16 +86,16 @@ export class StorageUnit {
   doorHeight: number;
 
   // --- Features & Specs ---
-  @Column({ type: 'boolean', default: false })
+  @Column({ type: 'boolean', default: false, nullable: true })
   isClimateControlled: boolean;
 
-  @Column({ type: 'boolean', default: false })
+  @Column({ type: 'boolean', default: false, nullable: true })
   hasElectricity: boolean;
 
-  @Column({ type: 'boolean', default: false })
+  @Column({ type: 'boolean', default: false, nullable: true })
   isFireSuppressed: boolean;
 
-  @Column({ type: 'boolean', default: false })
+  @Column({ type: 'boolean', default: false, nullable: true })
   driveUpAccess: boolean;
 
   @Column({ type: 'text', nullable: true })

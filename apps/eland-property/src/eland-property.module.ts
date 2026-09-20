@@ -27,12 +27,14 @@ import { AssetsService } from './assets/assets.service';
 import { LodgeSubscriber } from './lodge/lodge.subscriber';
 import { StorageSubscriber } from './storage/storage.subscriber';
 import { ParkingSubscriber } from './parking/parking.subscriber';
+import { ElandAdminModule } from './apps/eland-property/src/apps/eland-admin/eland-admin.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
     DatabaseModule,
     ElandMailModule,
-    HttpModule,
+    HttpModule, 
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       useFactory: (configService: ConfigService) => ({
@@ -66,7 +68,9 @@ import { ParkingSubscriber } from './parking/parking.subscriber';
     }),
     ElandLocationModule,
     StorageModule,
-    AlbumModule
+    AlbumModule,
+    ElandAdminModule,
+    AdminModule
   ],
   controllers: [ElandPropertyController],
   providers: [

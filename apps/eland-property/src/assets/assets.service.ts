@@ -29,4 +29,38 @@ export class AssetsService {
             data: populatedData
         }
     }
+
+    // get asset count for each asset type of a user
+  async getAssetCounts(userId: string) {
+    // use union query to get counts for each asset type
+    const countsQuery = `
+      SELECT 'property' AS "assetType", COUNT(*)::int AS "count"
+      FROM "properties"
+      WHERE "userId" = $1
+      UNION ALL
+      SELECT 'lodge' AS "assetType", COUNT(*)::int AS "count"
+      FROM "lodges"
+      WHERE "userId" = $2
+      UNION ALL
+      SELECT 'bedroom' AS "assetType", COUNT(*)::int AS "count"
+      FROM "bedrooms"
+      WHERE "userId" = $3
+      UNION ALL
+      SELECT 'parking' AS "assetType", COUNT(*)::int AS "count"
+      FROM "parkings"
+      WHERE "userId" = $4
+      UNION ALL
+      SELECT 'amenity' AS "assetType", COUNT(*)::int AS "count"
+      FROM "amenities"
+      WHERE "userId" = $5
+      UNION ALL
+      SELECT 'storage' AS "assetType", COUNT(*)::int AS "count"
+      FROM "storage_units"
+      WHERE "userId" = $6;
+    `;
+    
+    const counts = await this.assetsRepository.query(countsQuery, [userId, userId, userId, userId, userId, userId]);
+
+    return { status: 200, data: counts };
+  }
 }

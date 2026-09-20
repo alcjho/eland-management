@@ -186,4 +186,21 @@ export class AlbumController {
   getProtectedDocumentsByAlbum(@Param('assetAlbumId') assetAlbumId: string) {
     return this.albumService.getProtectedDocumentsByAlbum(assetAlbumId);
   }
+
+  @Get('type-exists/:resourceType')
+  findAlbumByResourceType (
+    @Param('resourceType') resourceType: string,
+    @Req() request: any
+  ) {
+    const { user } = request;
+    return this.albumService.findAlbumByResourceType(resourceType as LeaseLabel);
+  }
+
+  @Patch(':albumId/status')
+  updateAlbumStatus(
+    @Param('albumId') albumId: string,
+    @Body() updateAlbumDto: UpdateAlbumDto
+  ) {
+    return this.albumService.update(albumId, updateAlbumDto);
+  }
 }

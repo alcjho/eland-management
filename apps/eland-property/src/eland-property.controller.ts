@@ -84,4 +84,14 @@ export class ElandPropertyController {
     }
     return this.AssetsService.getUserAssets(userId);
   }
+
+  // Get number of items per asset type for a user
+  @Get('property/assets/count')
+  getAssetCounts(@Request() request: any) {
+    const userId = request.user?.ownerId;
+    if (!userId) {
+      throw new BadRequestException('User ID is required to fetch asset counts');
+    }
+    return this.AssetsService.getAssetCounts(userId);
+  }
 }

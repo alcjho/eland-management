@@ -1,6 +1,6 @@
 import { PartialType } from '@nestjs/mapped-types';
 import { CreateAlbumDto } from './create-album.dto';
-import { IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsOptional, IsString } from 'class-validator';
 import { Album } from '../entities/album.entity';
 import { AlbumCategory } from '../types/album-category.types';
 import { LeaseLabel } from '@eland-property/types/leaseLabel.type';
@@ -13,6 +13,13 @@ export class UpdateAlbumDto extends PartialType(CreateAlbumDto) {
     ownerId?: string;
 
     @IsString()
+    resourceType?: LeaseLabel;
+
+    @IsBoolean()
+    @IsOptional()
+    enabled?: boolean;
+
+    @IsString()
     album_name?: string;
 
     @IsString()
@@ -21,7 +28,4 @@ export class UpdateAlbumDto extends PartialType(CreateAlbumDto) {
 
     @IsString()
     album_category?: AlbumCategory;
-
-    @IsString()
-    resourceType?: LeaseLabel;
 }

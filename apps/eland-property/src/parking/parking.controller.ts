@@ -2,7 +2,6 @@ import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Put, Q
 import { ParkingService } from './parking.service';
 import { JwtAuthGuard } from '@eland-property/guards/jwt.guard';
 import { AbilitiesGuard } from '@eland-property/guards/abilities.guard';
-import { userInfo } from 'os';
 
 @Controller('parking')
 @UseGuards(JwtAuthGuard, AbilitiesGuard)

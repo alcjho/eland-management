@@ -182,6 +182,7 @@ export class ElandFilesController {
                 this.documentsService.uploadThumbnail(thumbnailFileMock, ownerId, body)
             ]);
 
+            console.log('Original Media Upload Result:', originalMedia);
             // Return a combined dataset so the frontend has access to both IDs
             return {
                 code: 201,
