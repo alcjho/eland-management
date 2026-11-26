@@ -3,12 +3,10 @@ import { Entity, Column, PrimaryColumn, ManyToOne, JoinColumn, PrimaryGeneratedC
 import { Property } from './property.entity';
 import { Lodge } from './lodge.entity';
 import { LeaseLabel } from '../types/leaseLabel.type';
-import { Parking } from './parking.entity';
-import { Bedroom } from './bedroom.entity';
-import { Amenity } from './amenity.entity';
 
 @Index('idx_possession_user_createdat', ['userId', 'createdAt'])
 @Index('idx_possession_owner_createdat', ['ownerId', 'createdAt'])
+@Index('idx_possession_lodgeId', ['lodgeId'])
 @Entity('possessions')
 export class Possession {
   @PrimaryGeneratedColumn('uuid')
@@ -26,6 +24,13 @@ export class Possession {
   @ManyToOne(() => Property, { onDelete: 'SET NULL' })
   @JoinColumn({ name: 'property_id' })
   property: Property;
+
+  @ManyToOne(() => Lodge, (lodge) => lodge.possessions, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'lodgeId' })
+  lodge: Lodge;
+
+  @Column({ type: 'uuid', nullable: true })
+  lodgeId: string;
 
   @Column({ name: 'assetId', type: 'uuid', nullable: true })
   assetId: string;

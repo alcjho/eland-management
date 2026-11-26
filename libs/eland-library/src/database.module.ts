@@ -15,7 +15,9 @@ import { LodgeModule } from '@eland-property/lodge/lodge.module';
 import { BedroomModule } from '@eland-property/bedroom/bedroom.module';
 import { AmenityModule } from '@eland-property/amenity/amenity.module';
 import { ParkingModule } from '@eland-property/parking/parking.module';
+import { PossessionModule } from '@eland-property/possession/possession.module';
 import { StorageModule } from '@eland-property/storage/storage.module';
+import { AdminModule } from '@eland-property/admin/admin.module';
 
 @Module({
   imports: [
@@ -49,7 +51,9 @@ import { StorageModule } from '@eland-property/storage/storage.module';
     BedroomModule,
     AmenityModule,
     ParkingModule,
-    StorageModule
+    PossessionModule,
+    StorageModule,
+    AdminModule
   ],
   providers: [],
   controllers: [],

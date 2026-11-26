@@ -8,12 +8,15 @@ import { CurrencyType } from '../types/currency.type';
 import { LeaseLabel } from '../types/leaseLabel.type';
 import { Location } from '../apps/eland-location/entities/location.entity';
 import { Parking } from './parking.entity';
+import { Amenity } from './amenity.entity';
 import { LeaseType } from '../types/lease-type.type';
 import { ResourceAlbum } from '@eland-property/apps/album/entities/resource-album.entity';
+import { Possession } from './possession.entity';
 
 
 @Index('idx_lodge_user_createdat', ['userId', 'createdAt'])
 @Index('idx_lodge_owner_createdat', ['ownerId', 'createdAt'])
+@Index('idx_lodge_property_createdat', ['propertyId', 'createdAt'])
 @Index('idx_lodge_location_cityId', ['locationId'])
 @Index('idx_lodge_location_provinceId', ['locationId'])
 @Index('idx_lodge_location_countryId', ['locationId'])
@@ -28,11 +31,11 @@ export class Lodge {
     @Column({ type: 'uuid', nullable: false })
     ownerId: string;
 
-    @ManyToOne(() => Property, (property) => property.lodges, { onDelete: 'CASCADE' })
+    @ManyToOne(() => Property, (property) => property.lodges, { nullable: false, onDelete: 'CASCADE' })
     @JoinColumn({ name: 'propertyId' })
     property: Property;
 
-    @Column({ type: 'uuid', nullable: true })
+    @Column({ type: 'uuid', nullable: false })
     propertyId: string;
 
     @ManyToOne(() => Location, { nullable: true, eager: false })
@@ -71,6 +74,12 @@ export class Lodge {
 
     @OneToMany(() => Parking, (parking) => parking.lodge)
     parkings: Parking[];
+
+    @OneToMany(() => Amenity, (amenity) => amenity.lodge)
+    amenities: Amenity[];
+
+    @OneToMany(() => Possession, (possession) => possession.lodge)
+    possessions: Possession[];
 
     @Column()
     size: string;

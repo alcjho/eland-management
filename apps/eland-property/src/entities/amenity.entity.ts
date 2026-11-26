@@ -1,12 +1,14 @@
 // amenity.entity.ts
-import { Entity, Column, PrimaryColumn, ManyToOne, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, OneToMany, ManyToMany, JoinTable, Index } from 'typeorm';
+import { Entity, Column, PrimaryColumn, ManyToOne, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, OneToMany, ManyToMany, JoinColumn, JoinTable, Index } from 'typeorm';
 import { Property } from './property.entity';
+import { Lodge } from './lodge.entity';
 import { LeaseLabel } from '../types/leaseLabel.type';
 import { Feature } from './feature.entity';
 import { LeaseType } from '../types/lease-type.type';
 
 @Index('idx_amenity_user_createdat', ['userId', 'createdAt'])
 @Index('idx_amenity_owner_createdat', ['ownerId', 'createdAt'])
+@Index('idx_amenity_property_createdat', ['propertyId', 'createdAt'])
 @Entity('amenities')
 export class Amenity {
   @PrimaryGeneratedColumn('uuid')
@@ -18,11 +20,19 @@ export class Amenity {
   @Column({ type: 'uuid', nullable: false })
   ownerId: string;
 
-  @ManyToOne(() => Property, (property) => property.amenities)
+  @ManyToOne(() => Property, (property) => property.amenities, { nullable: false })
+  @JoinColumn({ name: 'propertyId' })
   property: Property;
 
   @Column({ type: 'uuid' })
   propertyId: string;
+
+  @ManyToOne(() => Lodge, (lodge) => lodge.amenities, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'lodgeId' })
+  lodge: Lodge;
+
+  @Column({ type: 'uuid', nullable: true })
+  lodgeId: string;
 
   @Column({ type: 'uuid', nullable: true })
   coverImageId: string;
