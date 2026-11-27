@@ -42,3 +42,19 @@ Individual services: No need to use individual service start from npm. Instead u
 - MongoDB is no longer used, therefore was replaced by postgres. However You may see some stalled information about Mongo. Please ignore them.
 
 - Also to facilitate maintenance and fast implementation eland-billing, eland-lease, eland-tenant and eland-location was moved to apps/eland-property that is now considered as a well structured monolith. however, only eland-location is implemented the rest is under development.
+
+## Reusable prompt: self-service password reset
+
+Use this prompt when extending the auth flows:
+
+> Finish self-service password reset in `apps/eland-auth` for every user type (admin/owner, manager, tenant). Use the existing `ElandMailService.sendPasswordResetEmail`, store only a hashed reset token with a 1-hour expiry on `User`, keep the forgot-password response generic to avoid account enumeration, invalidate the token after reset or signed-in password change, validate DTOs with `class-validator`, and add unit tests. Verify with `npx jest apps/eland-auth/src/eland-auth.service.spec.ts --runInBand --forceExit` and `npx tsc -p apps/eland-auth/tsconfig.app.json --noEmit --incremental false`.
+
+Implementation reference:
+
+- `POST /v1/auth/forgot-password` takes `{ email }`; `POST /v1/auth/reset-password` takes `{ token, newPassword }`. nginx forwards `/v1` to the auth service.
+- The Angular app (`ng-eland`) serves `/forgot-password` and `/auth/reset-password?token=...`; set `FRONTEND_APP_URL` to that app (dev: `http://localhost:4200`) so emailed links open it. `FRONTEND_URL` remains the API gateway used by activation emails.
+- User types are lowercase `users.role.name` strings (`admin`, `owner`, `manager`, `tenant`), so reset must never filter by role.
+- `uuid` v14 is ESM, so Jest specs mock it; `@eland-library/*` is mapped in the root Jest config.
+- Auth DB uses `DB_SYNCHRONIZE` in dev; production needs a migration for the reset columns.
+- The legacy `libs/eland-library/src/dto/auth/ResetPassword.dto.ts` is email-only and unused; auth uses its own DTOs.
+- Set `MAIL_FROM` for delivery; `ElandMailService` swallows mail errors.

@@ -34,6 +34,12 @@ export class User {
   @Column({ type: 'varchar', nullable: true })
   activationToken: string;
 
+  @Column({ type: 'varchar', nullable: true })
+  passwordResetToken: string;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  passwordResetExpiresAt: Date;
+
   @Column('uuid', { nullable: true })
   roleId: string;
   

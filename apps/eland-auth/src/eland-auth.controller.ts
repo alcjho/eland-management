@@ -1,4 +1,17 @@
-import { Body, Controller, Post, Get, Put, Param, Query, UseGuards, BadRequestException, HttpCode, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Post,
+  Get,
+  Put,
+  Param,
+  Query,
+  UseGuards,
+  BadRequestException,
+  HttpCode,
+  Req,
+  ValidationPipe as NestValidationPipe,
+} from '@nestjs/common';
 import { ValidationPipe } from './validation.pipe';
 import { LoginDto } from './dto/Login.dto';
 import { ElandAuthService } from './eland-auth.service';
@@ -7,6 +20,8 @@ import { OwnerDto } from './dto/owner.dto';
 import { ManagerDto } from './dto/manager.dto';
 import { TenantDto } from './dto/tenant.dto';
 import { UserDto } from './dto/User.dto';
+import { ForgotPasswordDto } from './dto/ForgotPassword.dto';
+import { ResetPasswordDto } from './dto/ResetPassword.dto';
 
 @Controller('auth')
 export class ElandAuthController {
@@ -70,6 +85,18 @@ export class ElandAuthController {
     return this.elandAuthService.changePassword(userId, data);
   }
 
+  @Post('forgot-password')
+  @HttpCode(200)
+  async forgotPassword(@Body(new NestValidationPipe()) dto: ForgotPasswordDto) {
+    return this.elandAuthService.forgotPassword(dto.email);
+  }
+
+  @Post('reset-password')
+  @HttpCode(200)
+  async resetPassword(@Body(new NestValidationPipe()) dto: ResetPasswordDto) {
+    return this.elandAuthService.resetPassword(dto);
+  }
+
   @Post('delete-account')
   async deleteAccount(@Body() body: { email: string }) {
     if (!body.email) {
@@ -98,7 +125,8 @@ export class ElandAuthController {
   }
 
   @Post('register/tenant')
-  async registerTenant(@Body() dto: UserDto & TenantDto) {
+  async registerTenant(@Body() dto: UserDto) {
+    console.log('Registering tenant with data:', dto);
     return this.elandAuthService.registerTenant(dto);
   }
 }

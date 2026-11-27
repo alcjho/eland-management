@@ -1,6 +1,6 @@
-import { Injectable, Inject, BadRequestException } from '@nestjs/common';
+import { Injectable, Inject, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, MoreThan } from 'typeorm';
 import { User } from './entities/user.entity';
 import { Role } from './entities/role.entity';
 import * as crypto from 'crypto';
@@ -16,8 +16,10 @@ import { OwnerDto } from './dto/owner.dto';
 import { TenantDto } from './dto/tenant.dto';
 import { UserDto } from './dto/User.dto';
 import { ManagerDto } from './dto/manager.dto';
+import { ResetPasswordDto } from './dto/ResetPassword.dto';
 
 const HASH_ALGORITHM = 'sha256';
+const PASSWORD_RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 
 @Injectable()
 export class ElandAuthService {
@@ -90,33 +92,14 @@ export class ElandAuthService {
   }
 
   // 3. TENANT REGISTRATION (Linked)
-  async registerTenant(dto: UserDto & TenantDto) {
+  async registerTenant(dto: UserDto) {
     const user = await this.createBaseUser(dto, 'tenant');
-
-    const optionals = { 
-      partnerName: dto.partnerName, 
-      haveKids: dto.haveKids, 
-      numberOfKids: dto.numberOfKids, 
-      dateOfBirth: dto.dateOfBirth, 
-      phoneNumber: dto.phoneNumber, 
-      emergencyContact: dto.emergencyContact 
-    }; 
-    const tenant = this.tenantRepository.create({
-      user: user,
-      fullname: `${user.firstname} ${user.lastname}`,
-      gender: dto.gender,
-      occupation: dto.occupation,
-      maritalStatus: dto.maritalStatus,
-      ...(dto.partnerName && { partnerName: dto.partnerName }),
-      ...(dto.haveKids !== undefined && { haveKids: dto.haveKids }),
-      ...(dto.numberOfKids && { numberOfKids: dto.numberOfKids }),
-      ...(dto.dateOfBirth && { dateOfBirth: dto.dateOfBirth }),
-      ...(dto.phoneNumber && { phoneNumber: dto.phoneNumber }),
-      ...(dto.emergencyContact && { emergencyContact: dto.emergencyContact }),
-    });
-
-    await this.tenantRepository.save(tenant);
-    return { message: 'Tenant created and linked to owner', userId: user.id, token: user.activationToken };
+    return {
+      success: true,
+      requiresActivation: true,
+      email: user.email,
+      message: 'Registration successful. Please check your email to activate your account.',
+    };
   }
 
   // SHARED HELPER (Identity Creation)
@@ -172,12 +155,12 @@ export class ElandAuthService {
     });
 
     if (!user) {
-      throw new RpcException('Invalid credentials');
+      throw new UnauthorizedException('Invalid credentials');
     }
 
     // Check if account is activated
     if (!user.isActive) {
-      throw new RpcException('Please activate your account first');
+      throw new UnauthorizedException('Please activate your account first');
     }
 
     const hashedPassword = crypto.createHash('sha256').update(password).digest('hex');
@@ -185,7 +168,7 @@ export class ElandAuthService {
     // Validate password
     const isPasswordValid = hashedPassword === user.password;
     if (!isPasswordValid) {
-      throw new RpcException('Invalid credentials');
+      throw new UnauthorizedException('Invalid credentials');
     }  
 
     // Generate tokens
@@ -359,6 +342,55 @@ export class ElandAuthService {
     };
   }
 
+  async forgotPassword(email: string) {
+    const message =
+      'If an account exists for that email, a password reset link has been sent.';
+    const user = await this.userRepository.findOne({ where: { email } });
+
+    if (!user) {
+      return { success: true, message };
+    }
+
+    const token = uuidv4();
+    user.passwordResetToken = this.hashPasswordResetToken(token);
+    user.passwordResetExpiresAt = new Date(
+      Date.now() + PASSWORD_RESET_TOKEN_TTL_MS,
+    );
+    await this.userRepository.save(user);
+    await this.mailService.sendPasswordResetEmail(email, token);
+
+    return { success: true, message };
+  }
+
+  async resetPassword(resetPasswordDto: ResetPasswordDto) {
+    const passwordResetToken = this.hashPasswordResetToken(
+      resetPasswordDto.token,
+    );
+    const hashedPassword = crypto
+      .createHash(HASH_ALGORITHM)
+      .update(resetPasswordDto.newPassword)
+      .digest('hex');
+
+    const result = await this.userRepository.update(
+      { passwordResetToken, passwordResetExpiresAt: MoreThan(new Date()) },
+      {
+        password: hashedPassword,
+        passwordResetToken: null,
+        passwordResetExpiresAt: null,
+      },
+    );
+
+    if (result.affected === 0) {
+      throw new BadRequestException('Invalid or expired password reset token');
+    }
+
+    return { success: true, message: 'Password has been reset successfully' };
+  }
+
+  private hashPasswordResetToken(token: string): string {
+    return crypto.createHash(HASH_ALGORITHM).update(token).digest('hex');
+  }
+
   /**
    * Find a user by email address
    * @param email
@@ -436,6 +468,8 @@ export class ElandAuthService {
 
     // Update password
     user.password = newHashedPassword;
+    user.passwordResetToken = null;
+    user.passwordResetExpiresAt = null;
     const updated = await this.userRepository.save(user);
 
     if (!updated) {

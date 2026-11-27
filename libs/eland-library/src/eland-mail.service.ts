@@ -75,7 +75,10 @@ export class ElandMailService {
   }
 
   async sendPasswordResetEmail(email: string, token: string): Promise<void> {
-    const resetUrl = `${this.configService.get<string>('FRONTEND_URL')}/auth/reset-password?token=${token}`;
+    const frontendAppUrl =
+      this.configService.get<string>('FRONTEND_APP_URL') ||
+      this.configService.get<string>('FRONTEND_URL');
+    const resetUrl = `${frontendAppUrl}/auth/reset-password?token=${token}`;
     
     try{
     await this.transporter.sendMail({

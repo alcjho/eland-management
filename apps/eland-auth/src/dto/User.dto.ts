@@ -1,4 +1,5 @@
 import { IsString, IsEmail, IsNotEmpty, IsOptional, MinLength } from 'class-validator';
+import { RolesEnum } from '../interface/roles.interface';
 
 export class UserDto {
   @IsOptional()
@@ -28,7 +29,7 @@ export class UserDto {
 
   @IsString()
   @IsOptional()
-  role?: string; // Example: 'admin', 'user'
+  role?: RolesEnum;
 
   permissions?: string[]
 }
