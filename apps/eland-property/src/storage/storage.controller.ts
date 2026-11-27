@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, DefaultValuePipe, Delete, Get, Param, ParseBoolPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { StorageService } from './storage.service';
 import { JwtAuthGuard } from '@eland-property/guards/jwt.guard';
 import { AbilitiesGuard } from '@eland-property/guards/abilities.guard';
@@ -43,10 +43,11 @@ export class StorageController {
   @Get('property/:propertyId')
   async getPropertyStorage(
     @Req() request: any,
-    @Param('propertyId') propertyId: string
+    @Param('propertyId') propertyId: string,
+    @Query('showHiddenAssets', new DefaultValuePipe(false), ParseBoolPipe) showHiddenAssets: boolean
   ){
     const { user } = request;
-    return this.storageService.findPropertyStorage(user, propertyId);
+    return this.storageService.findPropertyStorage(user, propertyId, showHiddenAssets);
   }
   
 }

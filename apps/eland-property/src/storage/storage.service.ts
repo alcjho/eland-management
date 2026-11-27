@@ -2,7 +2,7 @@ import { Property } from '@eland-property/entities/property.entity';
 import { StorageUnit } from '@eland-property/entities/storage.entity';
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
 
 const logger = new Logger();
 
@@ -125,13 +125,16 @@ export class StorageService {
      * @param context 
      * @returns 
      */
-    async findPropertyStorage(context: any, propertyId: string) {
-        const foundStorage = await this.storageRepo.find({
-            where: { 
-                propertyId: propertyId,
-                ownerId: context.ownerId 
-            },
-        });
+    async findPropertyStorage(context: any, propertyId: string, showHiddenAssets: boolean = false) {
+        const where: FindOptionsWhere<StorageUnit> = {
+            propertyId,
+            ownerId: context.ownerId
+        };
+        if (!showHiddenAssets) {
+            where.isMainAsset = true;
+        }
+
+        const foundStorage = await this.storageRepo.find({ where });
 
         return { status: 200, data: foundStorage };
     }

@@ -100,6 +100,9 @@ export class Lodge {
     price: number;
 
     @Column({ type: 'boolean', default: false })
+    isAssigned: boolean;
+
+    @Column({ type: 'boolean', default: false })
     isMainAsset: boolean;
 
     @Column({ type: 'enum', enum: LeaseLabel, default: LeaseLabel.LODGE })

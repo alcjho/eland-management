@@ -17,8 +17,17 @@ import { ProtectedDocument } from "@eland-album/entities/protected-document.enti
 import { StorageUnit } from "./entities/storage.entity";
 import { ResourceAlbum } from "./apps/album/entities/resource-album.entity";
 import { Assets } from "./entities/assets.entity";
+import { Preferences } from "./admin/entities/preferences.entity";
+import { Currencies } from "./admin/entities/currencies.entity";
+import { Lease } from "./apps/eland-lease/entities/lease.entity";
+import { LeaseOffer } from "./apps/eland-lease/entities/lease-offer.entity";
+import { LeaseTenant } from "./apps/eland-lease/entities/lease-tenant.entity";
+import { RentalInquiry } from "./apps/eland-tenant/entities/rental-inquiry.entity";
+import { Tenant } from "./apps/eland-tenant/entities/tenant.entity";
 
 export const TYPE_ORM_FOR_FEATURES = [
+    Preferences,
+    Currencies,
     Property, 
     Lodge, 
     Parking, 
@@ -37,5 +46,10 @@ export const TYPE_ORM_FOR_FEATURES = [
     Country, 
     Location,
     StorageUnit,
-    Assets
+    Assets,
+    Lease,
+    LeaseOffer,
+    LeaseTenant,
+    RentalInquiry,
+    Tenant
 ]

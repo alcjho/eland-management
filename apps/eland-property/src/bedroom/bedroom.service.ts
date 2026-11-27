@@ -3,8 +3,9 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Bedroom } from '@eland-property/entities/bedroom.entity';
 import { Property } from '@eland-property/entities/property.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
 import { BedroomResponseDto } from '@eland-property/dto/bedroom-response.dto';
+import { validatePublicPagination } from '../utilities/public-pagination';
 
 
 @Injectable()
@@ -17,9 +18,14 @@ export class BedroomService {
         ) {}
 
     // List property bedrooms method
-    async findAllBedrooms(propertyId: string, offset: number = 0, limit: number = 100): Promise<BedroomResponseDto> {
+    async findAllBedrooms(propertyId: string, offset: number = 0, limit: number = 100, showHiddenAssets: boolean = false): Promise<BedroomResponseDto> {
+        const where: FindOptionsWhere<Bedroom> = { propertyId };
+        if (!showHiddenAssets) {
+            where.isMainAsset = true;
+        }
+
         const bedrooms = await this.bedroomRepo.find({
-            where: { propertyId },
+            where,
             skip: offset,
             take: limit,
         });
@@ -28,7 +34,7 @@ export class BedroomService {
             data: bedrooms 
         }; 
     }
-    
+
     async addNewBedroom(bedroomData: any): Promise<any> {
         const { propertyId, locationId, location, ...rest } = bedroomData;
 
@@ -68,6 +74,7 @@ export class BedroomService {
             const newBedroom = this.bedroomRepo.create({
                 ...rest,
                 property,
+                isMainAsset: bedroomData.lodgeId ? false : (bedroomData.isMainAsset ?? true),
                 locationId: finalLocationId, // Links the bedroom to the location
             });
 
@@ -112,7 +119,11 @@ export class BedroomService {
                 if (!bedroom) {
                     throw new BadRequestException("Bedroom not found");
                 }
-                const updatedBedroom = await this.bedroomRepo.save({ ...bedroom, ...data });
+                const mergedBedroom = { ...bedroom, ...data };
+                if (mergedBedroom.lodgeId) {
+                    mergedBedroom.isMainAsset = false;
+                }
+                const updatedBedroom = await this.bedroomRepo.save(mergedBedroom);
                 return { status: 200, message: "Bedroom updated successfully!", data: updatedBedroom };
             } catch (e) {
                 this.logger.error(`Failed to update bedroom:`, e);

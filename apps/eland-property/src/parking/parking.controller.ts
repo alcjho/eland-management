@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, DefaultValuePipe, Delete, Get, Param, ParseBoolPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { ParkingService } from './parking.service';
 import { JwtAuthGuard } from '@eland-property/guards/jwt.guard';
 import { AbilitiesGuard } from '@eland-property/guards/abilities.guard';
@@ -11,13 +11,14 @@ export class ParkingController {
   // Create method getPropertyParkings
   @Get('property/:propertyId')
   async getPropertyParkings(
-    @Param('propertyId') propertyId: string
+    @Param('propertyId') propertyId: string,
+    @Query('showHiddenAssets', new DefaultValuePipe(false), ParseBoolPipe) showHiddenAssets: boolean
   ) {
     if (!propertyId) {
       throw new BadRequestException('Property ID is required');
     }
     
-    return this.parkingService.getPropertyParkings(propertyId);
+    return this.parkingService.getPropertyParkings(propertyId, showHiddenAssets);
   }
 
   @Post()

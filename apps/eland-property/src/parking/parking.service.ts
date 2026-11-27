@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
 import { Parking } from '@eland-property/entities/parking.entity';
 import { Property } from '@eland-property/entities/property.entity';
 import { Lodge } from '@eland-property/entities/lodge.entity';
@@ -23,13 +23,18 @@ export class ParkingService {
     ){}
 
     // Create method getPropertyParkints
-    async getPropertyParkings(propertyId: string) {
+    async getPropertyParkings(propertyId: string, showHiddenAssets: boolean = false) {
         if (!propertyId) {
             logger.error("Cannot identify the property this parking is attached to");
             throw new BadRequestException("Property ID is required");
         }
+        const where: FindOptionsWhere<Parking> = { property: { id: propertyId } };
+        if (!showHiddenAssets) {
+            where.isMainAsset = true;
+        }
+
         const foundParkings = await this.parkingRepo.find({
-            where: { property: { id: propertyId } },
+            where,
             relations: ['property']
         });
 
@@ -91,6 +96,7 @@ export class ParkingService {
                     userId: user.id,
                     ownerId: user.ownerId,
                     lodge,
+                    isMainAsset: parkingData.isMainAsset ?? true,
                     locationId: finalLocationId // Assigning the resolved location ID
                 });
 

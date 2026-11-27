@@ -3,6 +3,10 @@ import { Entity, Column, PrimaryColumn, ManyToOne, JoinColumn, PrimaryGeneratedC
 import { Property } from './property.entity';
 import { Lodge } from './lodge.entity';
 import { LeaseLabel } from '../types/leaseLabel.type';
+import { Bedroom } from './bedroom.entity';
+import { Amenity } from './amenity.entity';
+import { Room } from './room.entity';
+import { StorageUnit } from './storage.entity';
 
 @Index('idx_possession_user_createdat', ['userId', 'createdAt'])
 @Index('idx_possession_owner_createdat', ['ownerId', 'createdAt'])
@@ -28,6 +32,35 @@ export class Possession {
   @ManyToOne(() => Lodge, (lodge) => lodge.possessions, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'lodgeId' })
   lodge: Lodge;
+
+  @ManyToOne(() => Bedroom, (bedroom) => bedroom.possessions, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'bedroomId' })
+  bedroom: Bedroom;
+
+  @ManyToOne(() => Room, (room) => room.possessions, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'roomId' })
+  room: Room;
+
+  @ManyToOne(() => Amenity, (amenity) => amenity.possessions, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'amenityId' })
+  amenity: Amenity;
+
+  // changed: use the singular storage relation name while retaining the StorageUnit entity
+  @ManyToOne(() => StorageUnit, (storage) => storage.possessions, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'storageUnitId' })
+  storage: StorageUnit;
+
+  @Column({ type: 'uuid', nullable: true })
+  bedroomId: string;
+
+  @Column({ type: 'uuid', nullable: true })
+  roomId: string;
+
+  @Column({ type: 'uuid', nullable: true })
+  amenityId: string;
+
+  @Column({ type: 'uuid', nullable: true })
+  storageUnitId: string;
 
   @Column({ type: 'uuid', nullable: true })
   lodgeId: string;

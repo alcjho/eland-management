@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Logger, Param, Body, Query, Request, BadRequestException, UseGuards, ValidationPipe } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Logger, Param, Body, Query, Request, BadRequestException, DefaultValuePipe, ParseBoolPipe, UseGuards, ValidationPipe } from '@nestjs/common';
 import { AmenityService } from './amenity.service';
 import { JwtAuthGuard } from '@eland-property/guards/jwt.guard';
 import { AbilitiesGuard } from '@eland-property/guards/abilities.guard';
@@ -10,9 +10,10 @@ export class AmenityController {
 
   @Get('property/:propertyId')
   async getPropertyAmenities(
-    @Param('propertyId') propertyId: string
+    @Param('propertyId') propertyId: string,
+    @Query('showHiddenAssets', new DefaultValuePipe(false), ParseBoolPipe) showHiddenAssets: boolean
   ) {
-    const amenities = await this.amenityService.getAmenities(propertyId);
+    const amenities = await this.amenityService.getAmenities(propertyId, showHiddenAssets);
     return { status: 200, data: amenities };
   }
 

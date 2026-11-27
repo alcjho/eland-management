@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ElandPropertyController } from '@eland-property/eland-property.controller';
+import { PublicAssetsController } from './public-assets.controller';
+import { PublicPropertiesController } from './public-properties.controller';
 import { ElandPropertyService } from '@eland-property/eland-property.service';
 import { DatabaseModule } from '@eland-library/database.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -27,8 +29,10 @@ import { AssetsService } from './assets/assets.service';
 import { LodgeSubscriber } from './lodge/lodge.subscriber';
 import { StorageSubscriber } from './storage/storage.subscriber';
 import { ParkingSubscriber } from './parking/parking.subscriber';
-import { ElandAdminModule } from './apps/eland-property/src/apps/eland-admin/eland-admin.module';
 import { AdminModule } from './admin/admin.module';
+import { RoomModule } from './room/room.module';
+import { AssetAssignmentController } from './asset-assignment/asset-assignment.controller';
+import { AssetAssignmentService } from './asset-assignment/asset-assignment.service';
 
 @Module({
   imports: [
@@ -60,7 +64,10 @@ import { AdminModule } from './admin/admin.module';
         password: configService.get<string>('DB_PASSWORD') || 'Pass_ym03ht',
         database: configService.get<string>('DB_NAME') || 'elanddb',
         entities: [__dirname + '/**/*.entity{.ts,.js}'],
-        migrations: [__dirname + '/migrations/*{.ts,.js}'],
+        migrations: [
+          __dirname + '/migrations/*{.ts,.js}',
+          process.cwd() + '/apps/eland-property/src/migrations/*{.ts,.js}',
+        ],
         migrationsRun: true,
         synchronize: false,
       }),
@@ -68,11 +75,11 @@ import { AdminModule } from './admin/admin.module';
     }),
     ElandLocationModule,
     StorageModule,
+    RoomModule,
     AlbumModule,
-    ElandAdminModule,
     AdminModule
   ],
-  controllers: [ElandPropertyController],
+  controllers: [ElandPropertyController, PublicPropertiesController, PublicAssetsController, AssetAssignmentController],
   providers: [
     ElandPropertyService, 
     ElandLocationService,
@@ -85,6 +92,7 @@ import { AdminModule } from './admin/admin.module';
     JwtStrategy,
     AbilityFactory,
     AssetsService,
+    AssetAssignmentService,
     LodgeSubscriber,
     StorageSubscriber,
     ParkingSubscriber,

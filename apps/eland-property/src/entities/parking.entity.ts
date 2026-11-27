@@ -4,6 +4,8 @@ import { Property } from './property.entity';
 import { Lodge } from './lodge.entity';
 import { LeaseLabel } from '../types/leaseLabel.type';
 import { Location } from '../apps/eland-location/entities/location.entity';
+import { Bedroom } from './bedroom.entity';
+import { Room } from './room.entity';
 
 export enum ParkingStatus {
     RESERVED = 'reserved',
@@ -28,6 +30,7 @@ export enum ChargeFrequencies {
 
 @Index('idx_parking_user_createdat', ['userId', 'createdAt'])
 @Index('idx_parking_owner_createdat', ['ownerId', 'createdAt'])
+@Index('idx_parking_property_createdat', ['propertyId', 'createdAt'])
 @Index('idx_parking_location_cityId', ['locationId'])
 @Index('idx_parking_location_provinceId', ['locationId'])
 @Index('idx_parking_location_countryId', ['locationId'])
@@ -42,10 +45,10 @@ export class Parking {
     @Column({ type: 'uuid', nullable: false })
     ownerId: string;
 
-    @Column({ type: 'uuid', nullable: true })
+    @Column({ type: 'uuid', nullable: false })
     propertyId: string;
 
-    @ManyToOne(() => Property, { onDelete: 'CASCADE' })
+    @ManyToOne(() => Property, (property) => property.parkings, { nullable: false, onDelete: 'CASCADE' })
     @JoinColumn({ name: 'propertyId' })
     property: Property;
 
@@ -75,6 +78,24 @@ export class Parking {
     @JoinColumn({ name: 'lodgeId' })
     lodge: Lodge;
 
+    @ManyToOne(() => Bedroom, { nullable: true, onDelete: 'SET NULL' })
+    @JoinColumn({ name: 'bedroomId' })
+    bedroom: Bedroom;
+
+    // changed: parking now has the matching Room inverse collection
+    @ManyToOne(() => Room, (room) => room.parkings, { nullable: true, onDelete: 'SET NULL' })
+    @JoinColumn({ name: 'roomId' })
+    room: Room;
+
+    @Column({ type: 'uuid', nullable: true })
+    lodgeId: string;
+
+    @Column({ type: 'uuid', nullable: true })
+    bedroomId: string;
+
+    @Column({ type: 'uuid', nullable: true })
+    roomId: string;
+
     @Column()
     slotNumber: string;
 
@@ -93,7 +114,7 @@ export class Parking {
     @Column({ type: 'boolean', default: false })
     isAssigned: boolean;
 
-    @Column({ type: 'boolean', default: false })
+    @Column({ type: 'boolean', default: true })
     isMainAsset: boolean;
 
     @Column({ type: 'enum', enum: LeaseLabel, default: LeaseLabel.PARKING })

@@ -1,11 +1,13 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn, Index } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn, Index, OneToMany } from 'typeorm';
 import { Property } from './property.entity';
 import { Location } from '../apps/eland-location/entities/location.entity';
 import { LeaseLabel } from '@eland-property/types/leaseLabel.type';
 import { LeaseType } from '@eland-property/types/lease-type.type';
+import { Possession } from './possession.entity';
 
 @Index('idx_storage_unit_user_createdat', ['userId', 'createdAt'])
 @Index('idx_storage_unit_owner_createdat', ['ownerId', 'createdAt'])
+@Index('idx_storage_unit_property_createdat', ['propertyId', 'createdAt'])
 @Index('idx_storage_unit_location_cityId', ['locationId'])
 @Index('idx_storage_unit_location_provinceId', ['locationId'])
 @Index('idx_storage_unit_location_countryId', ['locationId'])
@@ -23,8 +25,8 @@ export class StorageUnit {
   @Column({ type: 'uuid' })
   propertyId: string;
 
-  @ManyToOne(() => Property, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'property_id' })
+  @ManyToOne(() => Property, (property) => property.storages, { nullable: false, onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'propertyId' })
   property: Property;
 
   @ManyToOne(() => Location, { nullable: true, eager: false })
@@ -33,6 +35,10 @@ export class StorageUnit {
 
   @Column({ type: 'uuid', nullable: true })
   locationId: string;
+
+  // changed: Possession now exposes the StorageUnit relation as storage
+  @OneToMany(() => Possession, (possession) => possession.storage, { nullable: true, onDelete: 'SET NULL' })
+  possessions: Possession[];
 
   @Column({ type: 'uuid', nullable: true })
   coverImageId: string;
@@ -54,6 +60,12 @@ export class StorageUnit {
 
   @Column({ type: 'enum', enum: LeaseLabel, default: LeaseLabel.STORAGE })
   leaseLabel: string;
+
+  @Column({ type: 'boolean', default: false })
+  isAssigned: boolean;
+
+  @Column({ type: 'boolean', default: true })
+  isMainAsset: boolean;
 
   @Column({ nullable: false })
   unitNumber: string;

@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, DefaultValuePipe, Delete, Get, Param, ParseBoolPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { BedroomService } from './bedroom.service';
 import { JwtAuthGuard } from '@eland-property/guards/jwt.guard';
 import { AbilitiesGuard } from '@eland-property/guards/abilities.guard';
@@ -24,12 +24,13 @@ export class BedroomController {
   async getPropertyBedrooms(
     @Param('propertyId') propertyId: string,
     @Query('offset') offset: number = 0,
-    @Query('limit') limit: number = 100
+    @Query('limit') limit: number = 100,
+    @Query('showHiddenAssets', new DefaultValuePipe(false), ParseBoolPipe) showHiddenAssets: boolean
   ) {
     if (!propertyId) {
       throw new BadRequestException('Property ID is required');
     }
-    return this.bedroomService.findAllBedrooms(propertyId, offset, limit);
+    return this.bedroomService.findAllBedrooms(propertyId, offset, limit, showHiddenAssets);
   }
 
   @Post()

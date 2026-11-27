@@ -5,6 +5,9 @@ import { Lodge } from './lodge.entity';
 import { LeaseLabel } from '../types/leaseLabel.type';
 import { Feature } from './feature.entity';
 import { LeaseType } from '../types/lease-type.type';
+import { Possession } from './possession.entity';
+import { Room } from './room.entity';
+import { Bedroom } from './bedroom.entity';
 
 @Index('idx_amenity_user_createdat', ['userId', 'createdAt'])
 @Index('idx_amenity_owner_createdat', ['ownerId', 'createdAt'])
@@ -47,6 +50,23 @@ export class Amenity {
   @JoinTable({ name: 'amenity_features' })
   features: Feature[];
 
+  @ManyToOne(() => Bedroom, (bedroom) => bedroom.amenities, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'bedroomId' })
+  bedroom: Bedroom;
+
+  @Column({ type: 'uuid', nullable: true })
+  bedroomId: string;
+
+  @ManyToOne(() => Room, (room) => room.amenities, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'roomId' })
+  room: Room;
+
+  @Column({ type: 'uuid', nullable: true })
+  roomId: string;
+
+  @OneToMany(() => Possession, (possession) => possession.amenity, { cascade: true })
+  possessions: Possession[];
+
   @Column({ type: 'decimal', precision: 12, scale: 2, default: 0 })
   price: number;
 
@@ -58,6 +78,9 @@ export class Amenity {
 
   @Column({ type: 'text', nullable: true })
   description: string;
+
+  @Column({ type: 'boolean', default: false })
+  isAssigned: boolean;
 
   @Column({ default: true   })
   isMainAsset: boolean;

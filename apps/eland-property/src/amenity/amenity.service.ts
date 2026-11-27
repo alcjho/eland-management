@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
 import { Amenity } from '@eland-property/entities/amenity.entity';
 import { Feature } from '@eland-property/entities/feature.entity';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -14,11 +14,14 @@ export class AmenityService {
                 private readonly logger: Logger
             ) {}
 
-    async getAmenities(propertyId: string): Promise<Amenity[]> {
+    async getAmenities(propertyId: string, showHiddenAssets: boolean = false): Promise<Amenity[]> {
+        const where: FindOptionsWhere<Amenity> = { propertyId };
+        if (!showHiddenAssets) {
+            where.isMainAsset = true;
+        }
 
-        // left join features with amenities
         const amenities = await this.amenityRepo.find({
-            where: { propertyId },
+            where,
             relations: ['features']
         });
         return amenities;
@@ -65,7 +68,8 @@ export class AmenityService {
             throw new Error('PropertyId is missing for amenity addition');
         }
         const newAmenity = this.amenityRepo.create({
-           ...amenityData
+           ...amenityData,
+           isMainAsset: amenityData.isMainAsset ?? true,
         });
         return await this.amenityRepo.save(newAmenity);
     }

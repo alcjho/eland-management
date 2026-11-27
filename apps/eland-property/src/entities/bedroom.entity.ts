@@ -1,5 +1,5 @@
 // src/property/entities/bedroom.entity.ts
-import { Entity, Column, PrimaryColumn, ManyToOne, JoinColumn, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, Index } from 'typeorm';
+import { Entity, Column, PrimaryColumn, ManyToOne, JoinColumn, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, Index, OneToMany } from 'typeorm';
 import { Lodge } from './lodge.entity';
 import { LeaseLabel } from '../types/leaseLabel.type';
 import { Location } from '../apps/eland-location/entities/location.entity';
@@ -7,9 +7,13 @@ import { Property } from './property.entity';
 import { BedroomType } from '../types/bedroom-type.type';
 import { LeaseType } from '../types/lease-type.type';
 import { CurrencyType } from '../types/currency.type';
+import { Possession } from './possession.entity';
+import { Parking } from './parking.entity';
+import { Amenity } from './amenity.entity';
 
 @Index('idx_bedroom_user_createdat', ['userId', 'createdAt'])
 @Index('idx_bedroom_owner_createdat', ['ownerId', 'createdAt'])
+@Index('idx_bedroom_property_createdat', ['propertyId', 'createdAt'])
 @Index('idx_bedroom_location_cityId', ['locationId'])
 @Index('idx_bedroom_location_provinceId', ['locationId'])
 @Index('idx_bedroom_location_countryId', ['locationId'])
@@ -27,16 +31,28 @@ export class Bedroom {
   @Column({ nullable: true })
   tenantUserId: string;
 
-  @ManyToOne(() => Property, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Property, (property) => property.bedrooms, { nullable: false, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'propertyId' })
   property: Property;
 
-  @Column({ type: 'uuid', nullable: true })
+  @Column({ type: 'uuid', nullable: false })
   propertyId: string;
 
-  @ManyToOne(() => Lodge, (lodge) => lodge.bedrooms, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Lodge, (lodge) => lodge.bedrooms, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'lodgeId' })
   lodge: Lodge;
+
+  @OneToMany(() => Possession, (possession) => possession.bedroom)
+  possessions: Possession[];
+
+  @OneToMany(() => Parking, (parking) => parking.bedroom, { nullable: true, onDelete: 'SET NULL' })
+  parkings: Parking[];
+
+  @OneToMany(() => Amenity, (amenity) => amenity.bedroom, { nullable: true, onDelete: 'SET NULL' })
+  amenities: Amenity[];
+
+  @Column({ type: 'uuid', nullable: true })
+  lodgeId: string;
 
   @ManyToOne(() => Location, { nullable: true, eager: false })
   @JoinColumn({ name: 'locationId' })
@@ -74,6 +90,9 @@ export class Bedroom {
 
   @Column({ type: 'text', nullable: true })
   description: string;
+
+  @Column({ type: 'boolean', default: false })
+  isAssigned: boolean;
 
   @Column({ default: true })
   isMainAsset: boolean;

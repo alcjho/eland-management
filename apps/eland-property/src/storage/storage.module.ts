@@ -30,5 +30,6 @@ import { Property } from '@eland-property/entities/property.entity';
     ],
   controllers: [StorageController],
   providers: [StorageService, Logger, AbilityFactory],
+  exports: [StorageService],
 })
 export class StorageModule {}
