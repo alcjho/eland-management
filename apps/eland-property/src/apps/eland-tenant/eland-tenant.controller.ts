@@ -19,16 +19,16 @@ export class ElandTenantController {
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.elandTenantService.findOne(+id);
+    return this.elandTenantService.findOne(id);
   }
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateElandTenantDto: UpdateElandTenantDto) {
-    return this.elandTenantService.update(+id, updateElandTenantDto);
+    return this.elandTenantService.update(id, updateElandTenantDto);
   }
 
   @Delete(':id')
   remove(@Param('id') id: string) {
-    return this.elandTenantService.remove(+id);
+    return this.elandTenantService.remove(id);
   }
 }
