@@ -8,6 +8,7 @@ import { LeaseLabel } from '../types/leaseLabel.type';
 import { Location } from '../apps/eland-location/entities/location.entity';
 import { Bedroom } from './bedroom.entity';
 import { StorageUnit } from './storage.entity';
+import { Room } from './room.entity';
 
 @Index('idx_property_user_createdat', ['userId', 'createdAt'])
 @Index('idx_property_owner_createdat', ['ownerId', 'createdAt'])
@@ -60,6 +61,9 @@ export class Property {
   status: string;
 
   @Column({ type: 'boolean', default: false })
+  isAssigned: boolean;
+
+  @Column({ type: 'boolean', default: false })
   isMainAsset: boolean;
 
   @Column({ type: 'enum', enum: LeaseLabel, default: LeaseLabel.PROPERTY })
@@ -82,6 +86,9 @@ export class Property {
 
   @OneToMany(() => StorageUnit, (storage) => storage.property, { cascade: true })
   storages: StorageUnit[];
+
+  @OneToMany(() => Room, (room) => room.property, { cascade: true })
+  rooms: Room[];
 
   @CreateDateColumn()
   createdAt: Date;

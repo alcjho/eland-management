@@ -109,7 +109,15 @@
       "<rootDir>/libs/"
     ],
     "moduleNameMapper": {
-      "^@eland/eland-library(|/.*)$": "<rootDir>/libs/eland-library/src/$1"
+      "^@eland/eland-library(|/.*)$": "<rootDir>/libs/eland-library/src/$1",
+      "^@eland-library(|/.*)$": "<rootDir>/libs/eland-library/src/$1",
+      "^@eland-property(|/.*)$": "<rootDir>/apps/eland-property/src/$1",
+      "^@eland-location(|/.*)$": "<rootDir>/apps/eland-property/src/apps/eland-location/$1",
+      "^@eland-lease(|/.*)$": "<rootDir>/apps/eland-property/src/apps/eland-lease/$1",
+      "^@eland-billing(|/.*)$": "<rootDir>/apps/eland-property/src/apps/eland-billing/$1",
+      "^@eland-tenant(|/.*)$": "<rootDir>/apps/eland-property/src/apps/eland-tenant/$1",
+      "^@eland-album(|/.*)$": "<rootDir>/apps/eland-property/src/apps/album/$1",
+      "^@eland-lodge(|/.*)$": "<rootDir>/apps/eland-property/src/lodge/$1"
     }
   }
 }

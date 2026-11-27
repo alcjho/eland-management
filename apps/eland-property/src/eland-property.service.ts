@@ -11,6 +11,7 @@ import { Property } from './entities/property.entity';
 import { PropertyDto } from './dto/property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 import { ElandLocationService } from './apps/eland-location/eland-location.service';
+import { toPublicLocationSummary } from './utilities/public-pagination';
 
 @Injectable()
 export class ElandPropertyService {
@@ -145,19 +146,90 @@ export class ElandPropertyService {
     return { status: 200, data: properties };
   }
 
+  async listPublicProperties(
+    countryId: string,
+    page: number,
+    limit: number,
+  ) {
+    if (page < 1 || limit < 1 || limit > 100) {
+      throw new BadRequestException('Page must be positive and limit must be between 1 and 100');
+    }
+
+    const [properties, totalCount] = await this.propertyRepo
+      .createQueryBuilder('property')
+      .leftJoin('property.location', 'location')
+      .leftJoin('location.city', 'city')
+      .leftJoin('location.province', 'province')
+      .leftJoin('location.country', 'country')
+      .select([
+        'property.id',
+        'property.name',
+        'property.description',
+        'property.type',
+        'property.status',
+        'property.totalUnits',
+        'property.isSold',
+        'property.coverImageId',
+        'property.coverThumbnailId',
+        'property.createdAt',
+        'location.id',
+        'city.id',
+        'city.name',
+        'province.id',
+        'province.name',
+        'country.id',
+        'country.name',
+        'country.code',
+      ])
+      .where('country.id = :countryId', { countryId })
+      .orderBy('property.createdAt', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
+
+    return {
+      status: 200,
+      page,
+      limit,
+      totalCount,
+      totalPages: Math.ceil(totalCount / limit),
+      data: properties.map((property) => ({
+        id: property.id,
+        name: property.name,
+        description: property.description,
+        type: property.type,
+        status: property.status,
+        totalUnits: property.totalUnits,
+        isSold: property.isSold,
+        location: toPublicLocationSummary(property.location),
+        coverImageId: property.coverImageId,
+        coverThumbnailId: property.coverThumbnailId,
+      })),
+    };
+  }
+
+  listPublicCountries(lang?: string) {
+    return this.locationService.findAllCountries(lang);
+  }
+
   /**
    * Gets a specific property with all its child assets.
    */
   async getProperty(id: string) {
-    const propertyQuery = this.propertyRepo
-      .createQueryBuilder('property')
-      .leftJoinAndSelect('property.location', 'location')
-      .leftJoinAndSelect('location.city', 'city')
-      .leftJoinAndSelect('location.province', 'province')
-      .leftJoinAndSelect('location.country', 'country')
-      .where('property.id = :id', { id })
-
-    const property = await propertyQuery.getOne();
+    const property = await this.propertyRepo.findOne({
+      where: { id },
+      relations: {
+        location: { city: true, province: true, country: true },
+        lodges: { bedrooms: true, rooms: true, parkings: true, amenities: true },
+        bedrooms: true,
+        parkings: true,
+        amenities: true,
+        possessions: true,
+        storages: true,
+        rooms: true,
+      },
+      relationLoadStrategy: 'query',
+    });
 
     if (!property) throw new BadRequestException('Property not found');
 
