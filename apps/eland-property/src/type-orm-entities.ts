@@ -22,6 +22,9 @@ import { Currencies } from "./admin/entities/currencies.entity";
 import { Lease } from "./apps/eland-lease/entities/lease.entity";
 import { LeaseOffer } from "./apps/eland-lease/entities/lease-offer.entity";
 import { LeaseTenant } from "./apps/eland-lease/entities/lease-tenant.entity";
+import { LeaseTemplate } from "./lease-template/entities/lease-template.entity";
+import { LeaseTemplateDraft } from "./lease-template/entities/lease-template-draft.entity";
+import { LeaseTemplateVersion } from "./lease-template/entities/lease-template-version.entity";
 import { RentalInquiry } from "./apps/eland-tenant/entities/rental-inquiry.entity";
 import { Tenant } from "./apps/eland-tenant/entities/tenant.entity";
 
@@ -50,6 +53,9 @@ export const TYPE_ORM_FOR_FEATURES = [
     Lease,
     LeaseOffer,
     LeaseTenant,
+    LeaseTemplate,
+    LeaseTemplateDraft,
+    LeaseTemplateVersion,
     RentalInquiry,
     Tenant
 ]

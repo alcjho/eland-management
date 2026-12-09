@@ -97,3 +97,20 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+## Lease template API
+
+The `eland-property` service exposes an owner-scoped lease template workspace used by the `ng-eland` designer.
+
+- Module: `apps/eland-property/src/lease-template/` (`LeaseTemplateService`, `LeaseTemplateController`, entities, and `SaveLeaseTemplateDraftDto`).
+- Tables: `lease_templates`, `lease_template_drafts`, and `lease_template_versions` (migration `188-AddLeaseTemplateDrafts.ts`).
+- Owner scope comes from the JWT (`request.user.id` and `request.user.ownerId`). Each owner has a single template, a working draft, and a growing list of published versions.
+- The gateway proxies the route because the `nginx.conf` property route regex includes `lease-template`.
+
+### Endpoints
+
+- `GET /v1/lease-template` returns the workspace `{ templateId, draft, publishedVersions }`.
+- `PUT /v1/lease-template/draft` accepts `{ schemaVersion, name, jurisdiction, baseVersion, sections }`, upserts the working draft, and returns the workspace.
+- `PUT /v1/lease-template/publish` accepts the same body inside a transaction with a row lock: it upserts the template and draft, computes the next `versionNumber`, writes an immutable `lease_template_versions` row (`publishedByUserId`, `publishedAt`), deletes the working draft, and returns the workspace with `draft: null`.
+
+Publishing creates a version only; it does not generate a lease, tenant, or document yet.

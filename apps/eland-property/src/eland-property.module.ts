@@ -33,6 +33,7 @@ import { AdminModule } from './admin/admin.module';
 import { RoomModule } from './room/room.module';
 import { AssetAssignmentController } from './asset-assignment/asset-assignment.controller';
 import { AssetAssignmentService } from './asset-assignment/asset-assignment.service';
+import { LeaseTemplateModule } from './lease-template/lease-template.module';
 
 @Module({
   imports: [
@@ -77,7 +78,8 @@ import { AssetAssignmentService } from './asset-assignment/asset-assignment.serv
     StorageModule,
     RoomModule,
     AlbumModule,
-    AdminModule
+    AdminModule,
+    LeaseTemplateModule
   ],
   controllers: [ElandPropertyController, PublicPropertiesController, PublicAssetsController, AssetAssignmentController],
   providers: [
