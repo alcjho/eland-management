@@ -17,7 +17,7 @@ export class LeaseTemplate {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'uuid', unique: true })
+  @Column({ type: 'uuid' })
   ownerId: string;
 
   @Column({ type: 'uuid', nullable: true })

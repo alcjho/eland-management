@@ -1,9 +1,10 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { LeaseTemplate } from './entities/lease-template.entity';
 import { LeaseTemplateDraft } from './entities/lease-template-draft.entity';
 import { LeaseTemplateVersion } from './entities/lease-template-version.entity';
+import { CreateLeaseTemplateDto } from './dto/create-lease-template.dto';
 import { SaveLeaseTemplateDraftDto } from './dto/save-lease-template-draft.dto';
 
 interface TemplateContext {
@@ -22,25 +23,87 @@ export class LeaseTemplateService {
     private readonly versionRepo: Repository<LeaseTemplateVersion>,
   ) {}
 
-  async getWorkspace(context: TemplateContext) {
-    const { userId, ownerId } = this.requireContext(context);
-    const template = await this.getOrCreateTemplate(ownerId, userId);
-    const draft = await this.draftRepo.findOne({ where: { templateId: template.id } });
+  async listTemplates(context: TemplateContext) {
+    const { ownerId } = this.requireContext(context);
+    const templates = await this.templateRepo.find({
+      where: { ownerId },
+      order: { updatedAt: 'DESC', createdAt: 'DESC' },
+    });
+    if (templates.length === 0) {
+      return [];
+    }
+
+    const templateIds = templates.map((template) => template.id);
+    const drafts = await this.draftRepo.find({ where: { templateId: In(templateIds) } });
     const versions = await this.versionRepo.find({
-      where: { templateId: template.id },
+      where: { templateId: In(templateIds) },
       order: { versionNumber: 'ASC' },
     });
 
+    const draftTemplateIds = new Set(drafts.map((draft) => draft.templateId));
+    const versionsByTemplate = new Map<string, LeaseTemplateVersion[]>();
+    for (const version of versions) {
+      const list = versionsByTemplate.get(version.templateId) ?? [];
+      list.push(version);
+      versionsByTemplate.set(version.templateId, list);
+    }
+
+    return templates.map((template) => {
+      const templateVersions = versionsByTemplate.get(template.id) ?? [];
+      return {
+        templateId: template.id,
+        name: template.name,
+        jurisdiction: template.jurisdiction,
+        hasDraft: draftTemplateIds.has(template.id),
+        publishedVersionCount: templateVersions.length,
+        latestVersion: templateVersions.length
+          ? templateVersions[templateVersions.length - 1].versionNumber
+          : null,
+        updatedAt: template.updatedAt,
+      };
+    });
+  }
+
+  async createTemplate(context: TemplateContext, payload: CreateLeaseTemplateDto) {
+    const { userId, ownerId } = this.requireContext(context);
+    const template = await this.templateRepo.save(
+      this.templateRepo.create({
+        ownerId,
+        createdByUserId: userId,
+        name: payload?.name ?? '',
+        jurisdiction: payload?.jurisdiction ?? '',
+      }),
+    );
+    const draft = await this.draftRepo.save(
+      this.draftRepo.create({
+        templateId: template.id,
+        ownerId,
+        userId,
+        schemaVersion: 1,
+        name: template.name,
+        jurisdiction: template.jurisdiction,
+        baseVersion: null,
+        sections: [],
+      }),
+    );
+    return this.toWorkspace(template, draft, []);
+  }
+
+  async getWorkspace(context: TemplateContext, templateId: string) {
+    const { ownerId } = this.requireContext(context);
+    const template = await this.getTemplateOrThrow(ownerId, templateId);
+    const draft = await this.draftRepo.findOne({ where: { templateId: template.id } });
+    const versions = await this.getVersions(template.id);
     return this.toWorkspace(template, draft, versions);
   }
 
-  async saveDraft(context: TemplateContext, payload: SaveLeaseTemplateDraftDto) {
+  async saveDraft(context: TemplateContext, templateId: string, payload: SaveLeaseTemplateDraftDto) {
     const { userId, ownerId } = this.requireContext(context);
     if (!payload || !Array.isArray(payload.sections)) {
       throw new BadRequestException('Draft sections must be an array');
     }
 
-    const template = await this.getOrCreateTemplate(ownerId, userId);
+    const template = await this.getTemplateOrThrow(ownerId, templateId);
     template.name = payload.name ?? '';
     template.jurisdiction = payload.jurisdiction ?? '';
     await this.templateRepo.save(template);
@@ -59,15 +122,11 @@ export class LeaseTemplateService {
     draft.sections = payload.sections;
     const savedDraft = await this.draftRepo.save(draft);
 
-    const versions = await this.versionRepo.find({
-      where: { templateId: template.id },
-      order: { versionNumber: 'ASC' },
-    });
-
+    const versions = await this.getVersions(template.id);
     return this.toWorkspace(template, savedDraft, versions);
   }
 
-  async publishDraft(context: TemplateContext, payload: SaveLeaseTemplateDraftDto) {
+  async publishDraft(context: TemplateContext, templateId: string, payload: SaveLeaseTemplateDraftDto) {
     const { userId, ownerId } = this.requireContext(context);
     if (!payload || !Array.isArray(payload.sections)) {
       throw new BadRequestException('Draft sections must be an array');
@@ -78,18 +137,12 @@ export class LeaseTemplateService {
       const draftRepo = manager.getRepository(LeaseTemplateDraft);
       const versionRepo = manager.getRepository(LeaseTemplateVersion);
 
-      let template = await templateRepo.findOne({
-        where: { ownerId },
+      const template = await templateRepo.findOne({
+        where: { id: templateId, ownerId },
         lock: { mode: 'pessimistic_write' },
       });
       if (!template) {
-        template = templateRepo.create({
-          ownerId,
-          createdByUserId: userId,
-          name: '',
-          jurisdiction: '',
-        });
-        template = await templateRepo.save(template);
+        throw new NotFoundException('Lease template not found');
       }
 
       template.name = payload.name ?? '';
@@ -137,6 +190,13 @@ export class LeaseTemplateService {
     });
   }
 
+  async deleteTemplate(context: TemplateContext, templateId: string) {
+    const { ownerId } = this.requireContext(context);
+    const template = await this.getTemplateOrThrow(ownerId, templateId);
+    await this.templateRepo.remove(template);
+    return { success: true };
+  }
+
   private requireContext(context: TemplateContext): { userId: string; ownerId: string } {
     const userId = context?.id;
     const ownerId = context?.ownerId;
@@ -146,18 +206,22 @@ export class LeaseTemplateService {
     return { userId, ownerId };
   }
 
-  private async getOrCreateTemplate(ownerId: string, userId: string): Promise<LeaseTemplate> {
-    let template = await this.templateRepo.findOne({ where: { ownerId } });
+  private async getTemplateOrThrow(ownerId: string, templateId: string): Promise<LeaseTemplate> {
+    if (!templateId) {
+      throw new BadRequestException('Lease template id is required');
+    }
+    const template = await this.templateRepo.findOne({ where: { id: templateId, ownerId } });
     if (!template) {
-      template = this.templateRepo.create({
-        ownerId,
-        createdByUserId: userId,
-        name: '',
-        jurisdiction: '',
-      });
-      template = await this.templateRepo.save(template);
+      throw new NotFoundException('Lease template not found');
     }
     return template;
+  }
+
+  private getVersions(templateId: string): Promise<LeaseTemplateVersion[]> {
+    return this.versionRepo.find({
+      where: { templateId },
+      order: { versionNumber: 'ASC' },
+    });
   }
 
   private toWorkspace(
@@ -167,6 +231,8 @@ export class LeaseTemplateService {
   ) {
     return {
       templateId: template.id,
+      name: template.name,
+      jurisdiction: template.jurisdiction,
       draft: draft
         ? {
             schemaVersion: draft.schemaVersion,

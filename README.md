@@ -100,17 +100,20 @@ Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
 
 ## Lease template API
 
-The `eland-property` service exposes an owner-scoped lease template workspace used by the `ng-eland` designer.
+The `eland-property` service exposes owner-scoped, multi-template lease template CRUD used by the `ng-eland` designer. An owner can keep several templates (for example one per jurisdiction) while their properties can be anywhere in the world.
 
-- Module: `apps/eland-property/src/lease-template/` (`LeaseTemplateService`, `LeaseTemplateController`, entities, and `SaveLeaseTemplateDraftDto`).
-- Tables: `lease_templates`, `lease_template_drafts`, and `lease_template_versions` (migration `188-AddLeaseTemplateDrafts.ts`).
-- Owner scope comes from the JWT (`request.user.id` and `request.user.ownerId`). Each owner has a single template, a working draft, and a growing list of published versions.
+- Module: `apps/eland-property/src/lease-template/` (`LeaseTemplateService`, `LeaseTemplateController`, entities, `CreateLeaseTemplateDto`, and `SaveLeaseTemplateDraftDto`).
+- Tables: `lease_templates`, `lease_template_drafts`, and `lease_template_versions` (migration `188-AddLeaseTemplateDrafts.ts`). Migration `189-AllowMultipleLeaseTemplatesPerOwner.ts` drops the unique constraint on `ownerId` so an owner can hold many templates; drafts stay unique per `templateId`.
+- Owner scope comes from the JWT (`request.user.id` and `request.user.ownerId`). Every item route verifies the template belongs to the caller.
 - The gateway proxies the route because the `nginx.conf` property route regex includes `lease-template`.
 
 ### Endpoints
 
-- `GET /v1/lease-template` returns the workspace `{ templateId, draft, publishedVersions }`.
-- `PUT /v1/lease-template/draft` accepts `{ schemaVersion, name, jurisdiction, baseVersion, sections }`, upserts the working draft, and returns the workspace.
-- `PUT /v1/lease-template/publish` accepts the same body inside a transaction with a row lock: it upserts the template and draft, computes the next `versionNumber`, writes an immutable `lease_template_versions` row (`publishedByUserId`, `publishedAt`), deletes the working draft, and returns the workspace with `draft: null`.
+- `GET /v1/lease-template` returns the owner's `LeaseTemplateSummary` list (`templateId`, `name`, `jurisdiction`, `hasDraft`, `publishedVersionCount`, `latestVersion`, `updatedAt`).
+- `POST /v1/lease-template` accepts `{ name, jurisdiction }`, creates a template with an empty draft, and returns its workspace.
+- `GET /v1/lease-template/:id` returns one template's workspace `{ templateId, name, jurisdiction, draft, publishedVersions }`.
+- `PUT /v1/lease-template/:id/draft` accepts `{ schemaVersion, name, jurisdiction, baseVersion, sections }`, upserts the working draft, and returns the workspace.
+- `PUT /v1/lease-template/:id/publish` accepts the same body inside a transaction with a row lock: it verifies ownership, upserts the template and draft, computes the next `versionNumber`, writes an immutable `lease_template_versions` row (`publishedByUserId`, `publishedAt`), deletes the working draft, and returns the workspace with `draft: null`.
+- `DELETE /v1/lease-template/:id` deletes the template together with its drafts and versions.
 
 Publishing creates a version only; it does not generate a lease, tenant, or document yet.
